@@ -9,7 +9,7 @@ import BookAttribution from '@/components/BookAttribution.vue';
 import BookDraftEditor from '@/components/BookDraftEditor.vue';
 import SpeechRateControl from '@/components/SpeechRateControl.vue';
 import VoicePicker from '@/components/VoicePicker.vue';
-import SubtitleDownload from '@/components/SubtitleDownload.vue';
+import EditorialAudioDock from '@/components/EditorialAudioDock.vue';
 import SummaryDownload from '@/components/SummaryDownload.vue';
 import api from '@/services/api';
 import {useAccountTier} from '@/composables/useAccountTier';
@@ -363,12 +363,23 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
   <StudioBanner :title="$t(workspace ? 'Hoàn thiện bản tóm tắt' : 'Tạo sách nói từ tài liệu')" icon="book" :eyebrow="$t('Sách nói AI')" :description="$t(workspace ? 'Theo dõi tiến độ, duyệt nội dung và nghe thử trước khi tạo âm thanh.' : 'Biến ý chính từ tài liệu thành trải nghiệm nghe. Chọn giọng đọc và khoảng thời gian phù hợp với bạn.')">
     <span v-if="!workspace" class="banner-chip"><UiIcon name="clock" />{{ $t("Tùy chọn 1–{0} phút",[limits.bookMinutes]) }}</span><span v-if="!workspace" class="banner-chip"><UiIcon name="book" />{{ $t("Tóm tắt bằng AI") }}</span>
   </StudioBanner>
-  <div class="studio-grid">
-    <div class="studio-stack">
-      <section v-if="!workspace" ref="sourcePanel" class="panel" aria-labelledby="book-upload-title">
-        <div class="panel-heading"><h2 id="book-upload-title"><UiIcon name="book" />{{ $t("Tài liệu của bạn") }}</h2><span class="pill">TXT · MD · DOCX · PDF</span></div>
+
+  <div class="editorial-split">
+    <div class="editorial-main">
+      <section v-if="!workspace" ref="sourcePanel" class="book-source-section" aria-labelledby="book-upload-title">
+        <div class="editorial-section-head">
+          <h2 id="book-upload-title"><UiIcon name="book" />{{ $t("Tài liệu của bạn") }}</h2>
+          <span class="pill">TXT · MD · DOCX · PDF</span>
+        </div>
         <input type="file" ref="fileInput" @change="handleFileUpload" accept=".txt,.md,.docx,.pdf" :disabled="busy" hidden />
-        <div class="upload-area"><UiIcon name="upload" /><h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3><p>{{ $t("Đọc toàn bộ nội dung, tối đa 30 MB và 1 triệu ký tự. PDF scan cần chuyển thành văn bản trước.") }}</p><button type="button" class="btn" :disabled="busy" @click="fileInput?.click()"><UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}</button></div>
+        <div class="upload-area">
+          <UiIcon name="upload" />
+          <h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3>
+          <p>{{ $t("Đọc toàn bộ nội dung, tối đa 30 MB và 1 triệu ký tự. PDF scan cần chuyển thành văn bản trước.") }}</p>
+          <button type="button" class="btn small" :disabled="busy" @click="fileInput?.click()">
+            <UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}
+          </button>
+        </div>
         <div v-if="reading && fileStatus" class="notice book-file-feedback" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t(fileStatus) }}</div>
         <div class="book-metadata-form">
           <div class="field"><label for="book-title">{{ $t("Tên sách / tài liệu") }} <span aria-hidden="true">*</span></label><input id="book-title" v-model="bookTitle" class="input" maxlength="200" required :disabled="busy" :placeholder="$t('Nhập đúng tên tác phẩm')" /></div>
@@ -376,88 +387,167 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
           <div class="field book-source-citation"><label for="book-citation">{{ $t("Nguồn tài liệu") }}</label><input id="book-citation" v-model="sourceCitation" class="input" maxlength="500" :disabled="busy" :placeholder="$t('Nhà xuất bản, phiên bản, năm xuất bản hoặc đường dẫn nguồn')" /></div>
         </div>
         <p class="text-muted">{{ $t("Kiểm tra lại tên sách gợi ý từ tên file. Tác giả và nguồn chưa biết có thể để trống; hệ thống sẽ ghi “Chưa cung cấp”, không tự suy đoán.") }}</p>
-        <div class="field book-text-field"><label for="book-source">{{ $t("Hoặc dán nội dung sách") }}</label><textarea id="book-source" ref="sourceInput" v-model="fullText" class="editor-textarea" :disabled="busy" :placeholder="$t('Dán nội dung hoặc chỉnh sửa tài liệu đã đọc…')" /><p class="text-muted">{{ fullText.length.toLocaleString($locale) }} / {{ maxChars.toLocaleString($locale) }} {{ $t("ký tự") }}</p></div>
+        <div class="field book-text-field">
+          <label for="book-source">{{ $t("Hoặc dán nội dung sách") }}</label>
+          <textarea id="book-source" ref="sourceInput" v-model="fullText" class="editor-textarea" :disabled="busy" :placeholder="$t('Dán nội dung hoặc chỉnh sửa tài liệu đã đọc…')" />
+          <p class="text-muted">{{ fullText.length.toLocaleString($locale) }} / {{ maxChars.toLocaleString($locale) }} {{ $t("ký tự") }}</p>
+        </div>
       </section>
+
       <button v-if="connectionMessage" class="btn small" type="button" @click="poll"><UiIcon name="refresh" />{{ $t("Kết nối lại") }}</button>
-      <section v-if="creating && !selected" class="panel book-submitting" aria-live="polite"><span class="spinner" aria-hidden="true"></span><h2>{{ $t('Đang gửi yêu cầu…') }}</h2><p class="text-muted">{{ $t('Đang chuẩn bị không gian duyệt bản tóm tắt.') }}</p></section>
-      <section v-if="selected" class="panel" aria-labelledby="book-progress-title">
-        <div class="panel-heading"><h2 id="book-progress-title"><UiIcon name="spark" />{{ selected.title }}</h2><span class="pill" :class="{ green: selected.status === 'completed', purple: active(selected) }">{{ $t(statusLabel(selected)) }}</span></div>
-        <div class="result-meta"><span class="pill">{{ $t("Mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span><span v-if="selected.selected_voice?.origin" class="pill">{{ $t(selected.selected_voice.origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span><span class="text-muted">{{ formatDate(selected.createdAt) }}</span></div>
-        <p v-if="selected.selected_voice?.name || selected.result?.voice" class="text-muted">{{ $t("Giọng sử dụng:") }} <span class="voice-name-frame" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''"><strong :class="voiceTierClass(selected.selected_voice) ? `tier-text-${voiceTierClass(selected.selected_voice)}` : ''">{{ selected.selected_voice?.name || selected.result.voice }}</strong></span></p>
+
+      <section v-if="creating && !selected" class="book-submitting" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <h2>{{ $t('Đang gửi yêu cầu…') }}</h2>
+        <p class="text-muted">{{ $t('Đang chuẩn bị không gian duyệt bản tóm tắt.') }}</p>
+      </section>
+
+      <section v-if="selected" class="book-workspace-section" aria-labelledby="book-progress-title">
+        <div class="editorial-section-head book-job-header">
+          <h2 id="book-progress-title"><UiIcon name="book" />{{ selected.title }}</h2>
+          <span class="pill" :class="{ green: selected.status === 'completed', purple: active(selected) }">{{ $t(statusLabel(selected)) }}</span>
+        </div>
+
+        <div class="result-meta">
+          <span class="pill">{{ $t("Mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span>
+          <span v-if="selected.selected_voice?.origin" class="pill">{{ $t(selected.selected_voice.origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span>
+          <span class="text-muted">{{ formatDate(selected.createdAt) }}</span>
+        </div>
+
+        <p v-if="selected.selected_voice?.name || selected.result?.voice" class="text-muted">
+          {{ $t("Giọng sử dụng:") }}
+          <span class="voice-name-frame" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''">
+            <strong :class="voiceTierClass(selected.selected_voice) ? `tier-text-${voiceTierClass(selected.selected_voice)}` : ''">{{ selected.selected_voice?.name || selected.result.voice }}</strong>
+          </span>
+        </p>
+
         <BookAttribution :metadata="selected.result?.book_metadata || selected.book_metadata" :fallback-title="selected.title" />
         <p v-if="selected.result?.verification_method==='user'" class="text-muted">{{ $t('Người dùng tự duyệt') }}</p>
+
         <template v-if="active(selected)">
           <div class="book-progress" role="progressbar" :aria-valuenow="selected.progress.percent" aria-valuemin="0" aria-valuemax="100" :aria-label="$t(selected.progress.message)"><span :style="{ width: selected.progress.percent + '%' }"></span></div>
           <div class="book-progress-caption"><strong>{{ selected.progress.percent }}%</strong><span>{{ $t(selected.progress.message) }}</span></div>
           <div v-if="selected.status === 'queued' && selected.next_attempt_at" class="notice" role="status">
-            <UiIcon name="clock" /><div><strong>{{ retrySeconds > 0 ? $t('Tự tiếp tục sau khoảng {0} giây', [retrySeconds]) : $t('Đã đến giờ thử lại, đang chờ worker tiếp tục.') }}</strong>
-              <p>{{ $t('Thời điểm thử lại: {0}', [formatDate(selected.next_attempt_at)]) }}</p><p>{{ $t('Tiến độ đã lưu. Bạn không cần bấm thử lại hoặc giữ trang này mở.') }}</p></div>
+            <UiIcon name="clock" />
+            <div>
+              <strong>{{ retrySeconds > 0 ? $t('Tự tiếp tục sau khoảng {0} giây', [retrySeconds]) : $t('Đã đến giờ thử lại, đang chờ worker tiếp tục.') }}</strong>
+              <p>{{ $t('Thời điểm thử lại: {0}', [formatDate(selected.next_attempt_at)]) }}</p>
+              <p>{{ $t('Tiến độ đã lưu. Bạn không cần bấm thử lại hoặc giữ trang này mở.') }}</p>
+            </div>
           </div>
-          <ol class="book-stages"><li v-for="(step, i) in steps" :key="step.label" :class="{ done: phaseIndex > i, current: phaseIndex === i }"><span>{{ phaseIndex > i ? '✓' : i + 1 }}</span>{{ $t(step.label) }}</li></ol>
+          <ol class="book-stages">
+            <li v-for="(step, i) in steps" :key="step.label" :class="{ done: phaseIndex > i, current: phaseIndex === i }">
+              <span class="stage-step-head">
+                <strong>0{{ i + 1 }}</strong>
+                <span>{{ phaseIndex > i ? $t('Xong') : phaseIndex === i ? $t('Đang chạy') : $t('Chờ') }}</span>
+              </span>
+              <span>{{ $t(step.label) }}</span>
+            </li>
+          </ol>
           <p class="text-muted">{{ $t("Tiến độ được lưu theo từng phần. Tải lại hoặc rời trang không hủy yêu cầu.") }}</p>
           <p v-if="selected.cancel_requested" class="notice">{{ $t("Đang chờ bước hiện tại kết thúc để hủy.") }}</p>
         </template>
+
         <BookDraftEditor v-if="selected.status === 'review' && selected.draft?.sections" ref="draftEditor" :key="selected._id" :job="selected" :busy="submitting" simple-controls speech-target="#book-speech-settings" @updated="updateReviewedJob" @reload="selectJob(selected)" @duration-issue="handleDraftDurationIssue" />
         <div v-if="selected.status === 'review' && sourceDurationIssue" class="notice book-source-duration"><span>{{ $t('Nguồn quá ngắn cho thời lượng đã chọn. Hãy chọn lại thời lượng hoặc thêm nội dung nguồn rồi gửi yêu cầu mới.') }}</span><button type="button" class="btn small" :disabled="navigationLocked" @click="startNewSummary(sourceDurationIssue.max_minutes)">{{ $t('Tạo tóm tắt mới') }}</button></div>
         <p v-if="selected.status === 'review'" class="text-muted">{{ $t('Bản nháp được lưu trên máy chủ. Bạn có thể rời trang và quay lại để duyệt.') }}</p>
+
         <template v-if="selected.status === 'failed'">
           <button type="button" class="text-button" @click="notify(selected.error, { kind: 'error' })">{{ $t('Xem thông báo lỗi') }}</button>
           <template v-if="selected.source_duration_issue"><p class="notice error">{{ $t('Nguồn quá ngắn cho thời lượng đã chọn. Hãy chọn lại thời lượng hoặc thêm nội dung nguồn rồi gửi yêu cầu mới.') }}</p><button type="button" class="btn" :disabled="navigationLocked" @click="startNewSummary(selected.source_duration_issue.max_minutes)">{{ $t('Tạo tóm tắt mới') }}</button></template>
           <template v-else><p v-if="selected.retry_state?.provider === 'gemini'" class="text-muted">{{ $t('Mã lỗi: {0} · HTTP: {1} · Bước: {2}', [selected.retry_state.code, selected.retry_state.http_status || '—', selected.retry_state.provider_stage]) }}</p><p class="text-muted">{{ $t("Các phần đã xử lý được giữ lại. Thử lại sẽ tiếp tục từ điểm đã lưu.") }}</p><div class="result-meta"><button type="button" class="btn primary" :disabled="submitting" @click="jobAction('retry')"><UiIcon name="refresh" />{{ $t("Tiếp tục từ phần lỗi") }}</button><button v-if="selected.workflow_version === 'review-v1' && selected.draft" type="button" class="btn" :disabled="submitting" @click="jobAction('review')">{{ $t('Quay lại chỉnh bản tóm tắt') }}</button></div></template>
         </template>
+
         <p v-if="selected.status === 'cancelled'" class="text-muted">{{ $t("Yêu cầu đã hủy. Bạn có thể gửi yêu cầu mới với thời lượng khác.") }}</p>
+
         <div v-if="selected.status !== 'completed' && selected.progress?.phase !== 'publishing'" class="book-discard-action">
           <button type="button" class="btn small danger" :disabled="submitting" @click="removeJob"><UiIcon name="close" />{{ ['failed', 'cancelled'].includes(selected.status) ? $t('Xóa yêu cầu') : $t('Hủy và xóa yêu cầu') }}</button>
           <small class="text-muted">{{ $t('Xóa khỏi danh sách gần đây và dọn bản nháp, file tạm. Không thể tiếp tục yêu cầu sau khi xóa.') }}</small>
         </div>
+
         <template v-if="selected.result">
-          <div class="book-result-time"><UiIcon name="headphones" /><div><strong>{{ formatDuration(selected.result.duration_seconds) }}</strong><span>{{ $t("Thời lượng thực tế · mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span></div></div>
-          <div class="result-meta"><span class="pill purple">{{ selected.result.voice }}</span><span class="pill">{{ selected.result.genre }}</span></div>
-          <p class="text-muted">{{ selected.result.reason }}</p><p v-if="selected.result.warning" class="notice">{{ $t(selected.result.warning) }}</p>
-          <audio controls preload="none" :src="selected.result.audio_url" class="audio-player" :aria-label="$t('Sách nói đã tạo')"></audio>
-          <SubtitleDownload v-if="selected.result.subtitle_url" :endpoint="`/api/book-jobs/${selected._id}/subtitles`" />
+          <div class="book-result-time">
+            <UiIcon name="headphones" />
+            <div>
+              <strong>{{ formatDuration(selected.result.duration_seconds) }}</strong>
+              <span>{{ $t("Thời lượng thực tế · mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span>
+            </div>
+          </div>
+          <div class="result-meta"><span class="pill">{{ selected.result.voice }}</span><span class="pill">{{ selected.result.genre }}</span></div>
+          <p class="text-muted">{{ selected.result.reason }}</p>
+          <p v-if="selected.result.warning" class="notice">{{ $t(selected.result.warning) }}</p>
           <p v-if="selected.result.subtitle_url" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
-          <router-link to="/history" class="btn small book-history-link">{{ $t("Mở trong thư viện") }}<UiIcon name="arrow" /></router-link>
           <details class="book-script"><summary>{{ $t("Xem kịch bản sách nói") }}</summary><p class="summary-content">{{ selected.result.summary }}</p></details>
           <SummaryDownload v-if="selected.result.summary" :title="selected.title" :metadata="selected.result.book_metadata || selected.book_metadata" :text="selected.result.summary" />
         </template>
       </section>
     </div>
-    <aside class="studio-stack">
-      <section class="panel"><AccountUsage scope="books" /></section>
-      <section v-if="!workspace" class="panel">
-        <div class="panel-heading"><h2><UiIcon name="clock" />{{ $t("Thời lượng") }}</h2></div>
+
+    <aside class="editorial-inspector">
+      <div class="editorial-inspector-section">
+        <AccountUsage scope="books" />
+      </div>
+
+      <div v-if="!workspace" class="editorial-inspector-section">
+        <div class="editorial-section-head">
+          <h2><UiIcon name="clock" />{{ $t("Thời lượng") }}</h2>
+        </div>
         <fieldset class="book-duration"><legend class="sr-only">{{ $t("Thời lượng mục tiêu") }}</legend><label v-for="minutes in [5,10,15,20,30].filter(value=>value<=limits.bookMinutes).slice(-3)" :key="minutes" :class="{ chosen: targetMinutes === minutes }"><input v-model="targetMinutes" type="radio" name="duration" :value="minutes" :disabled="busy" /><strong>{{ minutes }}</strong><span>{{ $t("phút") }}</span></label></fieldset>
         <div class="field book-custom-duration">
           <label for="book-custom-minutes">{{ $t("Tùy chọn (phút)") }}</label>
-        <input id="book-custom-minutes" ref="durationInput" v-model.number="targetMinutes" type="number" min="1" :max="limits.bookMinutes" step="1" inputmode="numeric" class="input" :disabled="busy" :aria-invalid="!validDuration || Boolean(sourceDurationIssue)" aria-describedby="book-duration-help" />
-          <small id="book-duration-help" :class="{ 'duration-error': !validDuration }" :role="!validDuration ? 'alert' : undefined">{{ $t('Gói hiện tại: 1–{0} phút',[limits.bookMinutes]) }}</small><button type="button" class="text-button" @click="openUpgrade()">{{ $t('Nâng cấp gói') }}</button>
+          <input id="book-custom-minutes" ref="durationInput" v-model.number="targetMinutes" type="number" min="1" :max="limits.bookMinutes" step="1" inputmode="numeric" class="input" :disabled="busy" :aria-invalid="!validDuration || Boolean(sourceDurationIssue)" aria-describedby="book-duration-help" />
+          <small id="book-duration-help" :class="{ 'duration-error': !validDuration }" :role="!validDuration ? 'alert' : undefined">{{ $t('Gói hiện tại: 1–{0} phút',[limits.bookMinutes]) }}</small>
+          <button type="button" class="text-button" @click="openUpgrade()">{{ $t('Nâng cấp gói') }}</button>
         </div>
         <div v-if="sourceDurationIssue" class="book-source-duration" role="alert"><small>{{ sourceDurationIssue.max_minutes ? $t('Nguồn hiện tại gợi ý tối đa khoảng {0} phút.',[sourceDurationIssue.max_minutes]) : $t('Hãy bổ sung nội dung nguồn để tạo bản tóm tắt từ 1 phút.') }}</small><small>{{ $t('Sau khi điều chỉnh, bấm Tạo bản tóm tắt để gửi yêu cầu mới.') }}</small><button v-if="sourceDurationIssue.max_minutes" type="button" class="btn small" :disabled="busy" @click="useSuggestedDuration">{{ $t('Chọn {0} phút',[sourceDurationIssue.max_minutes]) }}</button><button v-else type="button" class="btn small" :disabled="busy" @click="focusSource">{{ $t('Bổ sung nội dung') }}</button></div>
+
         <div class="book-voice-settings">
           <div class="field">
-            <label for="book-tts-provider">{{ $t('Bộ tạo giọng') }}</label>
-            <select id="book-tts-provider" v-model="ttsProvider" class="input" :disabled="busy || loadingVoices || providersLockedOut">
-              <option v-if="providersLockedOut" value="" disabled>{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</option>
-              <option v-for="item in availableProviders" :key="item.provider_id" :value="item.provider_id">{{ item.name }}</option>
-            </select>
+            <label>{{ $t('Bộ tạo giọng') }}</label>
+            <div v-if="providersLockedOut" class="notice">{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</div>
+            <div v-else class="editorial-segmented" role="group" :aria-label="$t('Bộ tạo giọng')">
+              <button
+                v-for="item in availableProviders"
+                :key="item.provider_id"
+                type="button"
+                :class="{ active: ttsProvider === item.provider_id }"
+                :aria-pressed="ttsProvider === item.provider_id"
+                :disabled="busy || loadingVoices"
+                @click="ttsProvider = item.provider_id"
+              >
+                {{ item.name }}
+              </button>
+            </div>
           </div>
+
           <div class="field book-voice-choice">
-            <label>{{ $t('Chọn giọng đọc') }} <span aria-hidden="true">*</span></label>
+            <div class="editorial-section-head">
+              <label>{{ $t('Chọn giọng đọc') }} <span aria-hidden="true">*</span></label>
+              <button type="button" class="text-button book-refresh-voices" :disabled="busy || loadingVoices" :aria-label="$t('Tải lại danh sách giọng')" @click="fetchVoiceChoices"><UiIcon name="refresh" />{{ $t("Tải lại") }}</button>
+            </div>
             <VoicePicker v-model="selectedVoiceId" :voices="availableVoices" :provider="ttsProvider" :loading="loadingVoices" :disabled="busy||!!voiceError||providersLockedOut" @refresh="fetchVoiceChoices" />
             <p v-if="voiceError" class="text-muted">{{ $t(voiceError) }}</p>
             <small v-else-if="!loadingVoices && !availableVoices.length">{{ $t("Chưa có giọng mẫu được phép dùng. Hãy thêm giọng hoặc chọn loại giọng tiêu chuẩn.") }}</small>
-            <button type="button" class="text-button book-refresh-voices" :disabled="busy || loadingVoices" :aria-label="$t('Tải lại danh sách giọng')" @click="fetchVoiceChoices"><UiIcon name="refresh" />{{ $t("Tải lại") }}</button>
           </div>
         </div>
+
         <SpeechRateControl v-model="ratePercent" :disabled="busy" :hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" class="book-new-rate" />
         <details class="book-settings-help"><summary>{{ $t('Lưu ý khi tạo') }}</summary><p>{{ $t('Xem lại bản tóm tắt trước khi tạo âm thanh. Nguồn ngắn có thể cho thời lượng ngắn hơn.') }}</p><p>{{ $t('Để đổi giọng đã gửi, hãy tạo yêu cầu mới.') }}</p></details>
-        <div class="settings-actions"><button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || loadingVoices || !!voiceError || providersLockedOut || !fullText.trim()" @click="processBook"><span v-if="submitting" class="spinner" aria-hidden="true"></span><UiIcon v-else name="spark" />{{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}</button></div>
-        <p v-if="workerOnline === false" class="notice">{{ $t("Worker đang tắt. Yêu cầu sẽ chờ xử lý.") }}</p>
 
-      </section>
-      <section v-else class="panel book-review-settings" aria-labelledby="book-review-settings-title">
-        <div class="panel-heading"><h2 id="book-review-settings-title"><UiIcon name="headphones" />{{ $t('Duyệt & âm thanh') }}</h2></div>
+        <div class="settings-actions">
+          <button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || loadingVoices || !!voiceError || providersLockedOut || !fullText.trim()" @click="processBook">
+            <span v-if="submitting" class="spinner" aria-hidden="true"></span>
+            <UiIcon v-else name="book" />
+            {{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}
+          </button>
+        </div>
+        <p v-if="workerOnline === false" class="notice">{{ $t("Worker đang tắt. Yêu cầu sẽ chờ xử lý.") }}</p>
+      </div>
+
+      <div v-else class="editorial-inspector-section book-review-settings" aria-labelledby="book-review-settings-title">
+        <div class="editorial-section-head">
+          <h2 id="book-review-settings-title"><UiIcon name="headphones" />{{ $t('Duyệt & âm thanh') }}</h2>
+        </div>
         <div class="book-locked-config">
           <strong>{{ selected?.title || bookTitle }}</strong>
           <span>{{ selected?.target_minutes || targetMinutes }} {{ $t('phút') }} · {{ providerNames[selected?.selected_voice?.provider || ttsProvider] || providerNames.edge }}</span>
@@ -466,40 +556,64 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         <div id="book-speech-settings" />
         <p v-if="selected?.status === 'review'" class="book-review-hint">{{ $t('Chỉnh nội dung, nghe thử rồi duyệt tạo âm thanh.') }}</p>
         <p v-else-if="creating || active(selected)" class="book-review-hint" role="status">{{ $t('Đang xử lý. Bạn có thể chỉnh tốc độ khi bản tóm tắt sẵn sàng.') }}</p>
-        <div class="settings-actions"><button type="button" class="btn full" :disabled="navigationLocked" @click="startNewSummary()"><UiIcon name="plus" />{{ $t('Tạo tóm tắt mới') }}</button><small>{{ $t('Yêu cầu hiện tại vẫn được lưu trong danh sách gần đây.') }}</small></div>
-      </section>
-      <section class="panel">
-        <div class="panel-heading"><h2><UiIcon name="history" />{{ $t("Yêu cầu gần đây") }}</h2><span class="pill">{{ jobs.length }}</span></div>
+        <div class="settings-actions">
+          <button type="button" class="btn full" :disabled="navigationLocked" @click="startNewSummary()"><UiIcon name="plus" />{{ $t('Tạo tóm tắt mới') }}</button>
+          <small>{{ $t('Yêu cầu hiện tại vẫn được lưu trong danh sách gần đây.') }}</small>
+        </div>
+      </div>
+
+      <div class="editorial-inspector-section">
+        <div class="editorial-section-head">
+          <h2><UiIcon name="history" />{{ $t("Yêu cầu gần đây") }}</h2>
+          <span class="pill">{{ jobs.length }}</span>
+        </div>
         <p v-if="!jobs.length" class="text-muted">{{ $t("Các yêu cầu sẽ xuất hiện ở đây để bạn theo dõi và mở lại.") }}</p>
         <div v-else class="book-job-list"><button v-for="job in jobs" :key="job._id" type="button" class="book-job" :disabled="navigationLocked" :class="{ selected: selected?._id === job._id }" @click="selectJob(job)"><span><strong>{{ job.title }}</strong><small>{{ job.target_minutes }} {{ $t("phút ·") }} {{ formatDate(job.createdAt) }}</small></span><span class="pill" :class="{ green: job.status === 'completed' }">{{ $t(statusLabel(job)) }}</span></button></div>
-      </section>
-      <details class="panel book-settings-help"><summary>{{ $t('Về bản tóm tắt AI') }}</summary><p>{{ $t('AI diễn đạt lại ý chính. Hãy đối chiếu nguồn; ghi nguồn không thay thế quyền sử dụng.') }}</p></details>
+        <details class="book-settings-help"><summary>{{ $t('Về bản tóm tắt AI') }}</summary><p>{{ $t('AI diễn đạt lại ý chính. Hãy đối chiếu nguồn; ghi nguồn không thay thế quyền sử dụng.') }}</p></details>
+      </div>
     </aside>
   </div>
+
+  <EditorialAudioDock
+    v-if="selected?.result?.audio_url"
+    :src="selected.result.audio_url"
+    :title="selected.title"
+    :voice-name="selected.result.voice || selected.selected_voice?.name || ''"
+    :voice-tier="selectedVoiceTier"
+    :badge="selected.result.genre"
+    :subtitle-endpoint="selected.result.subtitle_url ? `/api/book-jobs/${selected._id}/subtitles` : ''"
+    download-filename="audiobook.mp3"
+  >
+    <template #actions>
+      <router-link to="/history" class="btn small">{{ $t("Mở trong thư viện") }}<UiIcon name="arrow" /></router-link>
+    </template>
+  </EditorialAudioDock>
 </template>
 
 <style scoped>
-.book-file-feedback { margin-top: 16px; overflow-wrap: anywhere; }
+.book-source-section, .book-workspace-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.book-job-header { align-items: center; }
+.book-file-feedback { margin-top: 4px; overflow-wrap: anywhere; }
 .book-submitting { text-align:center;padding:48px 24px; }
-.book-submitting h2 { font-size:19px; }
-.book-locked-config { display:grid;gap:7px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised);font-size:12px;line-height:1.6;overflow-wrap:anywhere; }
-.book-locked-config strong { font-size:14px; }
+.book-submitting h2 { font-size:18px; }
+.book-locked-config { display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-raised);font-size:12px;line-height:1.55;overflow-wrap:anywhere; }
+.book-locked-config strong { font-size:13px; }
 .book-locked-config span { color:var(--muted); }
-.book-review-hint,.book-review-settings .settings-actions>small { display:block;color:var(--muted);font-size:12px;line-height:1.7; }
-.book-review-hint { margin:16px 0 0; }
-.book-review-settings .settings-actions>small { margin-top:10px; }
-.book-custom-duration { display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:6px 12px;margin-bottom:20px; }
+.book-review-hint,.book-review-settings .settings-actions>small { display:block;color:var(--muted);font-size:12px;line-height:1.65; }
+.book-review-hint { margin:0; }
+.book-review-settings .settings-actions>small { margin-top:4px; }
+.book-custom-duration { display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:6px 12px; }
 .book-custom-duration label { margin:0;font-size:12px; }
-.book-custom-duration .input { min-height:38px;padding:7px 10px; }
-.book-custom-duration small { grid-column:1 / -1;font-size:11px; }
-.book-new-rate { margin:20px 0; }
-.book-source-duration { display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;margin:-8px 0 18px;border:1px solid var(--danger-line);border-radius:10px;background:var(--danger-bg);color:var(--danger);line-height:1.6; }
+.book-custom-duration .input { min-height:36px;padding:6px 10px; }
+.book-custom-duration small { grid-column:1 / -1;font-size:12px; }
+.book-new-rate { margin:4px 0; }
+.book-source-duration { display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--danger-line);border-radius:8px;background:var(--danger-bg);color:var(--danger);line-height:1.6; }
 .book-custom-duration .duration-error { color: var(--danger); }
-.book-voice-settings { display:grid;gap:20px; }
+.book-voice-settings { display:grid;gap:16px; }
 .book-voice-choice { margin-top:0; }
-.book-discard-action { display: flex; align-items: flex-start; flex-direction: column; gap: 10px; margin-top: 20px; }
+.book-discard-action { display: flex; align-items: flex-start; flex-direction: column; gap: 8px; margin-top: 4px; }
 .book-refresh-voices { font-size:12px; }
-.book-settings-help { color:var(--muted);font-size:12px;line-height:1.7; }
-.book-settings-help summary { cursor:pointer;font-weight:600; }
-.book-settings-help p { margin:10px 0 0; }
+.book-settings-help { color:var(--muted);font-size:12px;line-height:1.65; }
+.book-settings-help summary { cursor:pointer;font-weight:600;color:var(--ink); }
+.book-settings-help p { margin:8px 0 0; }
 </style>

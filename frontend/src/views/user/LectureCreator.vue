@@ -3,7 +3,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import UiIcon from '@/components/UiIcon.vue';
 import StudioBanner from '@/components/StudioBanner.vue';
 import SpeechTools from '@/components/SpeechTools.vue';
-import SubtitleDownload from '@/components/SubtitleDownload.vue';
+import EditorialAudioDock from '@/components/EditorialAudioDock.vue';
 import VoicePicker from '@/components/VoicePicker.vue';
 import api from '@/services/api';
 import { isLocalSynthesisReady, synthesizeLectureLocal } from '@/services/localTtsClient';
@@ -42,6 +42,7 @@ const errorMessage = useFeedback('error');
 const teachers = ref([]);
 const loadingVoices=ref(false),voicePicker=ref(null);
 const chosenTeacher=computed(()=>teachers.value.find(voice=>voice.choice_id===teacherId.value));
+const chosenVoiceTier=computed(()=>['gold','diamond'].includes(chosenTeacher.value?.class)?chosenTeacher.value.class:'');
 let voiceRequest=0;
 watch(ttsProvider,()=>{teacherId.value='';fetchVoices();});
 
@@ -203,46 +204,120 @@ const handleFileUpload = (event) => {
   <StudioBanner :title="$t('Tạo giọng nói')" :eyebrow="$t('Phòng thu bài giảng')" :description="$t('Chuyển văn bản thành giọng nói. Nhập nội dung, chọn giọng đọc và nghe kết quả.')">
     <span class="banner-chip"><UiIcon name="document" />{{ $t("Văn bản · Word · PDF") }}</span><span class="banner-chip"><UiIcon name="mic" />{{ $t("Giọng đọc tiếng Việt") }}</span>
   </StudioBanner>
-  <div class="studio-grid">
-    <div class="studio-stack">
-      <section class="panel editor-body" aria-labelledby="editor-title">
-        <div class="panel-heading"><h2 id="editor-title"><UiIcon name="document" />{{ $t("Nội dung cần đọc") }}</h2>
+
+  <div class="editorial-split">
+    <section class="editorial-main" aria-labelledby="editor-title">
+      <div class="editor-header-bar">
+        <h2 id="editor-title"><UiIcon name="document" />{{ $t("Nội dung cần đọc") }}</h2>
+        <div class="editor-header-actions">
           <button type="button" class="btn small" :disabled="speechBusy" @click="triggerFileUpload"><UiIcon name="upload" />{{ $t("Tải tài liệu") }}</button>
+          <button type="button" class="btn small" :disabled="speechBusy || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false" @click="previewLecture"><UiIcon name="play" />{{ $t("Nghe thử") }}</button>
         </div>
-        <input type="file" ref="fileInput" @change="handleFileUpload" accept=".txt,.docx,.pdf" hidden />
+      </div>
+
+      <input type="file" ref="fileInput" @change="handleFileUpload" accept=".txt,.docx,.pdf" hidden />
+
+      <div class="editorial-writing-box">
         <textarea id="script" v-model="text" class="editor-textarea" :disabled="speechBusy" :maxlength="limits.lectureChars" :aria-label="$t('Nội dung cần đọc')" :placeholder="$t('Nhập nội dung bạn muốn chuyển thành giọng nói…\n\nHoặc tải lên tài liệu TXT, Word, PDF để bắt đầu.')" />
-        <p class="text-muted">{{ $t('{0} / {1} ký tự',[text.length,limits.lectureChars]) }} <button v-if="text.length>=limits.lectureChars" type="button" class="text-button" @click="openUpgrade()">{{ $t('Nâng cấp gói') }}</button></p>
-        <div class="editor-meta"><span><UiIcon name="document" />{{ sourceName || $t("Hỗ trợ TXT, DOCX, PDF") }}</span><span>{{ wordCount.toLocaleString($locale) }} {{ $t("từ ·") }} {{ text.length.toLocaleString($locale) }} {{ $t("ký tự") }}</span></div>
-      </section>
-      <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :sections="[{text,title:sourceName}]" :style="styleId" :provider="ttsProvider" :busy="speechBusy" auto-review />
-      <div v-if="previewLoading" class="notice" role="status"><span class="spinner" />{{ $t('Đang tạo đoạn nghe thử bằng giọng đã chọn…') }}</div>
-      <section v-if="previewUrl" class="panel"><h2>{{ $t('Nghe thử tối đa 30 giây') }}</h2><audio controls :src="previewUrl" class="audio-player" /></section>
-      <div v-if="loading" class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t("Đang tạo âm thanh. Nội dung dài có thể cần thêm thời gian.") }}</div>
-      <section v-if="resultAudioUrl" class="panel" aria-labelledby="result-title">
-        <div class="panel-heading"><h2 id="result-title"><UiIcon name="headphones" />{{ $t("Bản âm thanh của bạn") }}</h2><span class="pill green">{{ $t("Đã hoàn thành") }}</span></div>
-        <audio controls :src="resultAudioUrl" class="audio-player" :aria-label="$t('Bản âm thanh vừa tạo')"></audio>
-        <SubtitleDownload v-if="subtitleUrl && resultHistoryId" :endpoint="`/api/history/${resultHistoryId}/subtitles`" />
-        <p v-if="subtitleUrl" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
-        <p class="text-muted">{{ $t("Bạn có thể nghe lại bản âm thanh trong") }} <router-link to="/history" class="text-button">{{ $t("Lịch sử của tôi") }}</router-link>.</p>
-      </section>
-    </div>
-    <aside class="studio-stack">
-      <section class="panel"><AccountUsage scope="lectures" /></section>
-      <section class="panel">
-        <div class="panel-heading"><h2><UiIcon name="mic" />{{ $t("Thiết lập giọng đọc") }}</h2></div>
-        <div class="settings-fields">
-          <div class="field">
-            <label for="lecture-tts-provider">{{ $t('Bộ tạo giọng') }}</label>
-            <select id="lecture-tts-provider" v-model="ttsProvider" class="input" :disabled="speechBusy || providersLockedOut">
-              <option v-if="providersLockedOut" value="" disabled>{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</option>
-              <option v-for="item in availableProviders" :key="item.provider_id" :value="item.provider_id">{{ item.name }}</option>
-            </select>
-          </div>
-          <div class="field"><label>{{ $t("Giọng đọc") }}</label><VoicePicker ref="voicePicker" v-model="teacherId" :voices="teachers" :provider="ttsProvider" :loading="loadingVoices" :disabled="speechBusy || providersLockedOut" @refresh="fetchVoices" /></div>
+        <div class="editor-meta">
+          <span><UiIcon name="document" />{{ sourceName || $t("Hỗ trợ TXT, DOCX, PDF") }}</span>
+          <span class="editor-counters">
+            <span>{{ wordCount.toLocaleString($locale) }} {{ $t("từ ·") }} {{ $t('{0} / {1} ký tự', [text.length.toLocaleString($locale), limits.lectureChars.toLocaleString($locale)]) }}</span>
+            <button v-if="text.length>=limits.lectureChars" type="button" class="text-button" @click="openUpgrade()">{{ $t('Nâng cấp gói') }}</button>
+          </span>
         </div>
-        <div class="settings-actions"><button type="button" class="btn full" :disabled="speechBusy || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false" @click="previewLecture"><UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button><button type="button" class="btn primary full" @click="generateLecture" :disabled="speechBusy || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false"><span v-if="loading" class="spinner" aria-hidden="true"></span><UiIcon v-else name="wave" />{{ loading ? $t("Đang tạo âm thanh…") : $t("Tạo âm thanh") }}</button><p class="settings-hint">{{ $t("Kết quả được lưu trong lịch sử của bạn.") }}</p></div>
-      </section>
-      <section class="panel helper-panel"><UiIcon name="mic" /><h3>{{ $t("Mang âm sắc của riêng bạn") }}</h3><p>{{ $t("Thêm bản ghi âm mẫu để tạo giọng đọc phù hợp với nội dung của bạn.") }}</p><button type="button" class="text-button" :disabled="speechBusy" @click="voicePicker.add()"><UiIcon name="plus" />{{ $t('Thêm giọng mới') }}</button></section>
+      </div>
+
+      <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :sections="[{text,title:sourceName}]" :style="styleId" :provider="ttsProvider" :busy="speechBusy" auto-review />
+
+      <div v-if="previewLoading" class="notice" role="status"><span class="spinner" />{{ $t('Đang tạo đoạn nghe thử bằng giọng đã chọn…') }}</div>
+      <div v-if="loading" class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t("Đang tạo âm thanh. Nội dung dài có thể cần thêm thời gian.") }}</div>
+      <p v-if="subtitleUrl && resultHistoryId" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
+    </section>
+
+    <aside class="editorial-inspector">
+      <div class="editorial-inspector-section">
+        <AccountUsage scope="lectures" />
+      </div>
+
+      <div class="editorial-inspector-section">
+        <div class="editorial-section-head">
+          <h2><UiIcon name="wave" />{{ $t('Bộ tạo giọng') }}</h2>
+        </div>
+        <div v-if="providersLockedOut" class="notice">{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</div>
+        <div v-else class="editorial-segmented" role="group" :aria-label="$t('Bộ tạo giọng')">
+          <button
+            v-for="item in availableProviders"
+            :key="item.provider_id"
+            type="button"
+            :class="{ active: ttsProvider === item.provider_id }"
+            :aria-pressed="ttsProvider === item.provider_id"
+            :disabled="speechBusy"
+            @click="ttsProvider = item.provider_id"
+          >
+            {{ item.name }}
+          </button>
+        </div>
+      </div>
+
+      <div class="editorial-inspector-section">
+        <div class="editorial-section-head">
+          <h2><UiIcon name="mic" />{{ $t("Giọng đọc") }}</h2>
+          <button type="button" class="text-button" :disabled="speechBusy" @click="voicePicker.add()">
+            <UiIcon name="plus" />{{ $t('Thêm giọng mới') }}
+          </button>
+        </div>
+        <VoicePicker ref="voicePicker" v-model="teacherId" :voices="teachers" :provider="ttsProvider" :loading="loadingVoices" :disabled="speechBusy || providersLockedOut" @refresh="fetchVoices" />
+      </div>
+
+      <div class="editorial-inspector-section">
+        <button type="button" class="btn primary full" @click="generateLecture" :disabled="speechBusy || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false">
+          <span v-if="loading" class="spinner" aria-hidden="true"></span>
+          <UiIcon v-else name="wave" />
+          {{ loading ? $t("Đang tạo âm thanh…") : $t("Tạo âm thanh") }}
+        </button>
+        <button type="button" class="btn full" :disabled="speechBusy || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false" @click="previewLecture">
+          <UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}
+        </button>
+        <p class="settings-hint">{{ $t("Kết quả được lưu trong lịch sử của bạn.") }}</p>
+      </div>
     </aside>
   </div>
+
+  <EditorialAudioDock
+    v-if="previewUrl"
+    :src="previewUrl"
+    :title="$t('Nghe thử tối đa 30 giây')"
+    :voice-name="chosenTeacher?.name || ''"
+    :voice-tier="chosenVoiceTier"
+    download-filename="preview.mp3"
+    dismissible
+    @dismiss="clearPreview"
+  />
+  <EditorialAudioDock
+    v-if="resultAudioUrl"
+    :src="resultAudioUrl"
+    :title="$t('Bản âm thanh của bạn')"
+    :voice-name="chosenTeacher?.name || ''"
+    :voice-tier="chosenVoiceTier"
+    :badge="$t('Đã hoàn thành')"
+    :subtitle-endpoint="subtitleUrl && resultHistoryId ? `/api/history/${resultHistoryId}/subtitles` : ''"
+    download-filename="lecture.mp3"
+  >
+    <template #actions>
+      <router-link to="/history" class="btn small">{{ $t("Lịch sử của tôi") }}</router-link>
+    </template>
+  </EditorialAudioDock>
 </template>
+
+<style scoped>
+.editor-header-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.editor-header-bar h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.editor-header-bar h2 .ui-icon { width: 17px; height: 17px; color: var(--muted); }
+.editor-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.editorial-writing-box { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--input-bg); transition: border-color .15s, background-color .15s; }
+.editorial-writing-box:focus-within { border-color: var(--ink); background: var(--input-bg-hover); }
+.editorial-writing-box .editor-textarea { padding: 0; border: 0; background: transparent; box-shadow: none; min-height: 290px; }
+.editorial-writing-box .editor-textarea:focus { box-shadow: none; background: transparent; }
+.editor-counters { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+</style>

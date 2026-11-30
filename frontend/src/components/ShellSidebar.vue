@@ -69,12 +69,12 @@ const navigation = computed(() => isAdmin.value
 .sidebar-label { min-width: 0; max-width: 170px; overflow: hidden; white-space: nowrap; }
 .sidebar-link > .ui-icon { width: 18px; height: 18px; }
 .sidebar-link:hover { color: var(--ink); background: var(--surface-raised); }
-.sidebar-link.is-active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
-.sidebar-link.is-active::before { content: ''; position: absolute; inset: 10px auto 10px 0; width: 3px; border-radius: 4px; background: var(--accent); }
+.sidebar-link.is-active { color: var(--ink); background: var(--surface-raised); font-weight: 600; }
+.sidebar-link.is-active::before { content: ''; position: absolute; inset: 10px auto 10px 0; width: 3px; border-radius: 4px; background: var(--ink); }
 .sidebar-account { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sidebar-account-button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 6px; border: 0; border-radius: 10px; text-align: left; background: transparent; color: var(--ink); transition: padding var(--sidebar-duration, 0s) var(--sidebar-ease), gap var(--sidebar-duration, 0s); }
 .sidebar-account-button:hover { background: var(--surface-raised); }
-.sidebar-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+.sidebar-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); font-size: 11px; font-weight: 600; }
 .sidebar-account-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 170px; flex: 1; overflow: hidden; white-space: nowrap; }
 .sidebar-account-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
 .sidebar-account-name small { font-size: 11px; color: var(--muted); }

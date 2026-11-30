@@ -4,8 +4,8 @@ import FloatingLines from './vue-bits/FloatingLines.vue';
 defineProps({ paused: Boolean, dark: Boolean, compact: Boolean });
 defineEmits(['ready', 'unavailable']);
 const desktop = [4, 6, 4], mobile = [2, 3, 2], distances = [6, 5, 6];
-const lightPalette = ['#b43424', '#9a6b3b', '#c79a6b'];
-const darkPalette = ['#c85a48', '#b88754', '#7a6f64'];
+const lightPalette = ['#222220', '#6b6b64', '#b9382c'];
+const darkPalette = ['#e26356', '#8a8a82', '#4a4a44'];
 </script>
 
 <template>
