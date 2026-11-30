@@ -12671,13 +12671,13 @@ var Em = "\nprecision highp float;\n\nvoid main() {\n  gl_Position = projectionM
 			5,
 			6
 		], i = [
-			"#222220",
-			"#6b6b64",
-			"#b9382c"
+			"#b43424",
+			"#9a6b3b",
+			"#c79a6b"
 		], a = [
-			"#e26356",
-			"#8a8a82",
-			"#4a4a44"
+			"#c85a48",
+			"#b88754",
+			"#7a6f64"
 		];
 		return (o, s) => (Si(), Oi(jm, {
 			class: L(["studio-lines", { "studio-lines-dark": e.dark }]),
@@ -12703,7 +12703,7 @@ var Em = "\nprecision highp float;\n\nvoid main() {\n  gl_Position = projectionM
 			"parallax"
 		]));
 	}
-}, [["__scopeId", "data-v-4b688bc4"]]);
+}, [["__scopeId", "data-v-f8babded"]]);
 //#endregion
 //#region src/keycloak-lines.js
 function Nm(e) {

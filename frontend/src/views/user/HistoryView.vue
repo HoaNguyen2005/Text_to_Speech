@@ -66,20 +66,16 @@ onMounted(fetchHistory);
         <div class="history-topline"><div class="history-title"><UiIcon name="wave" /><h2>{{ item.title || $t("Bản âm thanh {0}", [String(index + 1).padStart(2, '0')]) }}</h2></div><span class="history-date"><UiIcon name="clock" />{{ formatDate(item.createdAt) }}</span></div>
         <div class="result-meta">
           <span v-if="voiceTier(item)" class="voice-name-frame" :class="`is-${voiceTier(item)}`"><UiIcon name="mic" /><strong :class="`tier-text-${voiceTier(item)}`">{{ item.voice_name }}</strong></span>
-          <span v-else class="pill"><UiIcon name="mic" />{{ item.voice_name || $t('Giọng không còn thông tin') }}</span>
+          <span v-else class="pill purple"><UiIcon name="mic" />{{ item.voice_name || $t('Giọng không còn thông tin') }}</span>
           <span class="pill">{{ $t(styleNames[item.style_id] || item.style_id) }}</span>
           <span v-if="item.duration_seconds" class="pill"><UiIcon name="clock" />{{ durationLabel(item.duration_seconds) }}<template v-if="item.target_minutes"> {{ $t("· mục tiêu") }} {{ item.target_minutes }} {{ $t("phút") }}</template></span>
           <span v-if="item.speech_config?.voice_origin" class="pill">{{ $t(item.speech_config.voice_origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span>
         </div>
         <BookAttribution v-if="item.book_job_id || item.ai_assisted" :metadata="item.book_metadata" :fallback-title="item.title" />
         <p v-if="item.speech_config?.verification_method==='user'" class="text-muted">{{ $t('Người dùng tự duyệt') }}</p>
-        <p class="history-text">{{ truncate(item.text) }}</p>
-        <audio controls preload="none" :src="item.audio_url" class="audio-player" :aria-label="$t('Nghe bản âm thanh ')+(index+1)"></audio>
-        <div class="history-actions">
-          <a :href="item.audio_url" :download="`audio-${index + 1}.mp3`" class="btn small"><UiIcon name="download" />{{ $t('Tải âm thanh') }}</a>
-          <SubtitleDownload v-if="item.subtitle_url" :endpoint="`/api/history/${item._id}/subtitles`" />
-          <SummaryDownload v-if="(item.book_job_id || item.ai_assisted) && item.text" :title="item.title" :metadata="item.book_metadata" :text="item.text" />
-        </div>
+        <p class="history-text">{{ truncate(item.text) }}</p><audio controls preload="none" :src="item.audio_url" class="audio-player" :aria-label="$t('Nghe bản âm thanh ')+(index+1)"></audio>
+        <SubtitleDownload v-if="item.subtitle_url" :endpoint="`/api/history/${item._id}/subtitles`" />
+        <SummaryDownload v-if="(item.book_job_id || item.ai_assisted) && item.text" :title="item.title" :metadata="item.book_metadata" :text="item.text" />
         <p v-if="item.subtitle_url" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
       </article>
     </div>
@@ -89,5 +85,4 @@ onMounted(fetchHistory);
 <style scoped>
 .result-meta .voice-name-frame { font-size: 12px; overflow-wrap: anywhere; }
 .result-meta .voice-name-frame .ui-icon { width: 13px; height: 13px; flex-shrink: 0; }
-.history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 </style>
