@@ -10,9 +10,9 @@
     </svg>
 </#macro>
 <template id="studio-welcome">
-    <div class="studio-backdrop" aria-hidden="true" data-module="${url.resourcesPath}/studio-lines/scene.js"></div>
+    <div class="studio-backdrop" aria-hidden="true" data-module="${url.resourcesPath}/studio-lines/scene.js?v=3"></div>
     <header class="studio-top">
-        <strong class="studio-brand"><img src="${url.resourcesPath}/img/favicon.svg" alt="" width="38" height="38">Text2Speech<span>.</span></strong>
+        <strong class="studio-brand"><img src="${url.resourcesPath}/img/favicon.svg?v=3" alt="" width="38" height="38">Text2Speech</strong>
         <div class="studio-tools"><span>${msg("studioCaption")}</span></div>
     </header>
     <div class="studio-columns">
@@ -21,8 +21,6 @@
             <h1 id="studio-title">${msg("studioTitle")}<br><em>${msg("studioTitleAccent")}</em></h1>
             <p class="studio-description">${msg("studioDescription")}</p>
             <div class="studio-sound" aria-hidden="true">
-                <span class="studio-float studio-book"><@studioIcon name="book"/></span>
-                <span class="studio-float studio-headphones"><@studioIcon name="headphones"/></span>
                 <div class="studio-wave-heading"><b><@studioIcon name="file"/>${msg("studioWaveTitle")}</b><small>${msg("studioVietnameseVoices")}</small></div>
                 <div class="studio-wave">
                     <#list [14,24,18,36,52,32,68,84,54,40,70,96,78,48,62,90,100,74,44,64,84,56,38,70,92,66,48,80,60,36,50,72,42,28,46,30,18,24] as bar>
