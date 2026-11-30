@@ -124,7 +124,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
   flex-direction: column;
   padding: 0 48px;
   color: var(--welcome-ink);
-  background: radial-gradient(ellipse at 24% 34%, var(--accent-soft), transparent 56%), var(--canvas);
+  background: var(--canvas);
 }
 .welcome-header, .welcome-main, .welcome-footer { width: 100%; max-width: 1120px; margin: 0 auto; }
 .welcome-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 30px 0; }
@@ -138,7 +138,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 #welcome-title { margin: 0; font-size: clamp(38px, 4.6vw, 60px); font-weight: 600; line-height: 1.16; letter-spacing: -0.025em; }
 #welcome-title > span { color: var(--welcome-accent); }
 .story-description { max-width: 480px; margin: 24px 0 0; color: var(--text-body); font-size: 16px; line-height: 1.85; }
-.sound-illustration { margin-top: 28px; padding: 24px; border: 1px solid var(--hero-line); border-radius: 16px; background: var(--hero-bg); box-shadow: var(--shadow-float); }
+.sound-illustration { margin-top: 28px; padding: 22px; border: 1px solid var(--hero-line); border-radius: 10px; background: var(--hero-bg); box-shadow: none; }
 .sound-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sound-label { display: inline-flex; align-items: center; gap: 8px; color: var(--hero-ink); font-size: 12px; font-weight: 600; }
 .sound-label svg { width: 17px; height: 17px; }
@@ -151,25 +151,25 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 .sound-line { flex: 1; height: 1px; background: var(--wave-faint); }
 .welcome-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 0; margin: 28px 0 0; list-style: none; }
 .welcome-features li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-.feature-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.feature-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); }
 .feature-icon svg { width: 17px; height: 17px; }
 .welcome-features strong, .welcome-features small { display: block; }
 .welcome-features strong { font-size: 13px; font-weight: 600; line-height: 1.5; }
 .welcome-features small { margin-top: 3px; font-size: 11px; color: var(--welcome-muted); line-height: 1.6; }
-.welcome-account { width: 100%; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-float); }
-.account-symbol { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 20px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--welcome-accent); }
-.account-symbol svg { width: 22px; height: 22px; }
+.welcome-account { width: 100%; padding: 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: none; }
+.account-symbol { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); }
+.account-symbol svg { width: 20px; height: 20px; }
 .account-eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
 #account-title { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; }
 .account-description { margin: 14px 0 0; color: var(--welcome-muted); font-size: 14px; line-height: 1.8; }
 .account-actions { margin-top: 28px; }
 .account-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; padding: 12px 16px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .16s, border-color .16s, color .16s, transform .14s; }
-.account-button-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
+.account-button-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); font-weight: 600; }
 .account-button-primary svg { width: 18px; height: 18px; }
 .account-button-secondary { border: 1px solid var(--line-strong); background: var(--surface); color: var(--welcome-ink); }
 @media (hover: hover) {
   .account-button-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
-  .account-button-secondary:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .account-button-secondary:hover:not(:disabled) { background: var(--surface-raised); border-color: var(--ink); color: var(--ink); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .account-button:hover:not(:disabled) { translate: 0 -2px; }
