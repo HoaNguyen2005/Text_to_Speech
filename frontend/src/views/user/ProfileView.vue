@@ -72,7 +72,7 @@ async function save() {
 onMounted(load);
 </script>
 <template>
-  <StudioBanner :title="$t('Thông tin cá nhân')" icon="user" :eyebrow="$t('TÀI KHOẢN CỦA BẠN')" :description="$t('Cập nhật hồ sơ và quản lý tài khoản của bạn.')" />
+  <StudioBanner :title="$t('Thông tin cá nhân')" icon="user" :eyebrow="$t('Tài khoản của bạn')" :description="$t('Cập nhật hồ sơ và quản lý tài khoản của bạn.')" />
   <div v-if="loading" class="notice" role="status"><span class="spinner" />{{ $t('Đang tải…') }}</div>
   <button v-else-if="failed" type="button" class="btn" @click="load">{{ $t('Tải lại') }}</button>
   <div v-else class="profile-grid">
@@ -80,7 +80,6 @@ onMounted(load);
       <div class="profile-hero" :class="'hero-' + tierClass">
         <div class="profile-avatar-hero" :class="avatarTierClass" aria-hidden="true">
           <span>{{ initials }}</span>
-          <span v-if="tierClass !== 'free'" class="avatar-tier-spark">✦</span>
         </div>
         <div class="profile-hero-meta">
           <div class="profile-hero-title">
@@ -110,7 +109,7 @@ onMounted(load);
         </div>
         <p v-if="tier?.subscription_expires_at" class="text-muted">{{ $t('Có hiệu lực đến {0}',[new Date(tier.subscription_expires_at).toLocaleDateString($locale)]) }}</p>
         <p v-else-if="tierClass!=='free'" class="text-muted">{{ $t('Không giới hạn thời hạn') }}</p>
-        <button type="button" class="btn primary full profile-upgrade" @click="openUpgrade()"><UiIcon name="spark" />{{ $t('Nâng cấp / Gia hạn gói') }}</button>
+        <button type="button" class="btn primary full profile-upgrade" @click="openUpgrade()"><UiIcon name="arrow" />{{ $t('Nâng cấp / Gia hạn gói') }}</button>
         <AccountUsage :show-upgrade="false" />
       </section>
       <section class="panel"><h2>{{ $t('Bảo mật tài khoản') }}</h2><p class="text-muted">{{ $t('Quản lý email, mật khẩu và các phiên đăng nhập.') }}</p><button class="btn" type="button" @click="manageAccount"><UiIcon name="shield" />{{ $t('Quản lý tài khoản') }}</button></section>
@@ -121,20 +120,20 @@ onMounted(load);
 </template>
 <style scoped>
 .profile-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:24px}
-.profile-hero{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised)}
-.profile-hero.hero-gold{border-color:var(--gold-border);background:linear-gradient(135deg,var(--gold-surface),var(--surface-raised) 70%)}
-.profile-hero.hero-diamond{border-color:var(--diamond-border);background:linear-gradient(135deg,var(--diamond-surface),var(--surface-raised) 70%)}
-.profile-avatar-hero{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:16px;background:var(--accent-soft);border:1.5px solid var(--accent-line);color:var(--accent);font-size:18px;font-weight:750}
+.profile-hero{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+.profile-hero.hero-gold{border-color:var(--gold-border);background:var(--gold-surface)}
+.profile-hero.hero-diamond{border-color:var(--diamond-border);background:var(--diamond-surface)}
+.profile-avatar-hero{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);font-size:18px;font-weight:600}
 .profile-hero-meta{min-width:0;display:grid;gap:4px}
 .profile-hero-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.profile-hero-name{font-size:17px;font-weight:750;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.profile-hero-name{font-size:17px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .profile-hero-meta small{font-size:12px;overflow-wrap:anywhere}
 .profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px}
 .profile-form .input[readonly]{color:var(--muted);background:var(--surface-raised);border-color:var(--line);cursor:default}
-.tier-panel-gold{border-color:var(--gold-border);background:linear-gradient(160deg,var(--gold-surface),var(--surface) 48%)}
-.tier-panel-diamond{border-color:var(--diamond-border);background:linear-gradient(160deg,var(--diamond-surface),var(--surface) 48%)}
+.tier-panel-gold{border-color:var(--gold-border);background:var(--surface)}
+.tier-panel-diamond{border-color:var(--diamond-border);background:var(--surface)}
 .profile-plan-wrap{margin:10px 0 8px}
-.profile-plan{display:inline-block;font-size:32px;font-weight:800;line-height:1.2;letter-spacing:-.5px;color:var(--accent)}
+.profile-plan{display:inline-block;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:var(--accent)}
 .profile-upgrade{margin:12px 0 22px}
 .plan-comparison{margin:24px 0}
 .plan-comparison h2{margin:0 0 16px}

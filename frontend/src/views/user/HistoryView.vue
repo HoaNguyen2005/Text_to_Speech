@@ -52,7 +52,7 @@ onMounted(fetchHistory);
 
 
 <template>
-  <StudioBanner :title="$t('Những nội dung đáng nghe lại.')" icon="headphones" :eyebrow="$t('THƯ VIỆN CÁ NHÂN')" :description="$t('Nghe lại các bản âm thanh và sách nói bạn đã tạo.')">
+  <StudioBanner :title="$t('Lịch sử âm thanh')" icon="headphones" :eyebrow="$t('Thư viện cá nhân')" :description="$t('Nghe lại các bản âm thanh và sách nói bạn đã tạo.')">
     <router-link to="/" class="btn primary"><UiIcon name="plus" />{{ $t("Tạo giọng nói") }}</router-link>
   </StudioBanner>
   <div v-if="loading" class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t("Đang tải thư viện của bạn…") }}</div>

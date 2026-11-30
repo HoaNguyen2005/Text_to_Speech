@@ -59,8 +59,7 @@ onBeforeUnmount(()=>dialog.value?.close());
   </dialog></Teleport>
 </template>
 <style>
-.voice-editor-dialog{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
-.voice-editor-dialog{padding:0;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;box-shadow:var(--shadow-float)}
-.voice-editor-dialog::backdrop{background:rgb(9 26 27 / 55%);backdrop-filter:blur(5px)}
+.voice-editor-dialog{font-family:var(--font-ui);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;box-shadow:var(--shadow-float)}
+.voice-editor-dialog::backdrop{background:rgb(20 19 18 / 50%);backdrop-filter:blur(5px)}
 .voice-edit-form{padding:26px}.voice-edit-form header,.voice-edit-form footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.voice-edit-form h2{margin:0;font-size:21px}.voice-edit-form fieldset{border:0;padding:0;margin:24px 0;display:grid;gap:18px}.voice-edit-form footer{justify-content:flex-end;border-top:1px solid var(--line);padding-top:20px}.voice-edit-form textarea{resize:vertical}
 </style>
