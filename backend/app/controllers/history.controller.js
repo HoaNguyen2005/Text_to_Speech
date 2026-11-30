@@ -1,15 +1,78 @@
 const GeneratedLecture = require('../models/generated_lecture.model');
+const BookJob = require('../models/book_job.model');
 const Voice = require('../models/voice.model');
 const { standardVoices } = require('../config/book');
 const access = require('../services/voice_access');
 const storage = require('../services/storage.service');
 const {isValidId}=require('../db/postgres');
+
+function historyDownloadTitle(item) {
+    return item?.book_metadata?.title
+        || item?.title
+        || String(item?.text || '').split(/\r?\n/)[0]?.trim().slice(0, 60)
+        || 'text2speech';
+}
+
+exports.getAudio = async (req, res) => {
+    try {
+        const item = isValidId(req.params.id)
+            ? await GeneratedLecture.findOne({ _id: req.params.id, user_id: req.user._id })
+            : null;
+        if (!item) return res.status(404).json({ error: 'Không tìm thấy bản âm thanh.' });
+        await require('../services/audio_download.service')(res, item.audio_url, historyDownloadTitle(item));
+    } catch (error) {
+        if (!res.headersSent) {
+            res.status(error.status || 503).json({
+                error: error.status ? error.message : 'Chưa tải được tệp âm thanh. Hãy thử lại.',
+            });
+        }
+    }
+};
+
 exports.getSubtitles=async(req,res)=>{
     try{
         const item=isValidId(req.params.id)?await GeneratedLecture.findOne({_id:req.params.id,user_id:req.user._id}):null;
         if(!item)return res.status(404).json({error:'Không tìm thấy bản âm thanh.'});
-        await require('../services/subtitle_download.service')(res,item.subtitle_url);
+        await require('../services/subtitle_download.service')(res,item.subtitle_url,historyDownloadTitle(item));
     }catch(error){res.status(error.status||503).json({error:error.status?error.message:'Chưa tải được phụ đề. Hãy thử lại.'});}
+};
+
+exports.deleteHistory = async (req, res) => {
+    try {
+        const item = isValidId(req.params.id)
+            ? await GeneratedLecture.findOne({ _id: req.params.id, user_id: req.user._id })
+            : null;
+        if (!item) return res.status(404).json({ error: 'Không tìm thấy bản âm thanh.' });
+
+        const sharedWithBookJob = Boolean(
+            item.book_job_id && await BookJob.exists({
+                _id: item.book_job_id,
+                user_id: req.user._id,
+                delete_requested: false,
+            })
+        );
+
+        const result = await GeneratedLecture.deleteMany({ _id: item._id, user_id: req.user._id });
+        if (!result.deletedCount) {
+            return res.status(404).json({ error: 'Không tìm thấy bản âm thanh.' });
+        }
+
+        if (!sharedWithBookJob) {
+            if (item.audio_url) {
+                await storage.deleteGeneratedArtifact(item.audio_url)
+                    .catch((error) => console.warn('[HISTORY DELETE] audio cleanup:', error.message));
+            }
+            if (item.subtitle_url) {
+                await storage.deleteGeneratedArtifact(item.subtitle_url)
+                    .catch((error) => console.warn('[HISTORY DELETE] subtitle cleanup:', error.message));
+            }
+        }
+
+        res.json({ deleted: true, id: item._id });
+    } catch (error) {
+        console.error('[ERROR] Lỗi khi xóa lịch sử:', error.message);
+        res.status(500).json({ error: 'Chưa xóa được bản âm thanh. Hãy thử lại.' });
+    }
 };
 
 // Lấy lịch sử sinh audio của người dùng hiện tại (mới nhất lên đầu)

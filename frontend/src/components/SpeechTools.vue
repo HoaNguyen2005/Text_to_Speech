@@ -16,14 +16,43 @@ const signature=computed(()=>JSON.stringify(payload.value));
 const ready=computed(()=>Boolean(result.value && reviewed.value===signature.value));
 const hash=computed(()=>ready.value?result.value.hash:null);
 const estimatedSeconds=computed(()=>ready.value?result.value.estimated_seconds:null);
+const activeAdvancedCount=computed(()=>{
+ let count=0;
+ if(props.modelValue.profile && props.modelValue.profile!=='auto')count++;
+ if(props.modelValue.normalize)count++;
+ if((props.modelValue.dictionary||[]).some(item=>item.word?.trim()||item.spoken?.trim()))count++;
+ const hasDelivery=props.deliveries.some(d=>(d?.profile&&d.profile!=='auto')||(d?.paragraph_profiles||[]).some(p=>p&&p!=='auto'));
+ if(hasDelivery)count++;
+ return count;
+});
 function option(key,value){emit('update:modelValue',{...props.modelValue,[key]:value});}
 function sectionOption(index,key,value){const items=props.sections.map((_,i)=>({...props.deliveries[i]}));items[index][key]=value;emit('update:deliveries',items);}
 function paragraphOption(section,index,value){const items=[...(props.deliveries[section]?.paragraph_profiles||[])];while(items.length<=index)items.push('auto');items[index]=value;sectionOption(section,'paragraph_profiles',items);}
 function dictionary(index,key,value){const items=(props.modelValue.dictionary||[]).map(item=>({...item}));items[index][key]=value;option('dictionary',items);}
 function removeWord(index){option('dictionary',(props.modelValue.dictionary||[]).filter((_,i)=>i!==index));}
-watch(()=>paragraphLists.value.map(items=>items.length), (counts,previous)=>{
- if(!previous)return;
- let changed=false;const items=props.sections.map((_,i)=>{const current={...props.deliveries[i]};if(counts[i]!==previous[i]&&current.paragraph_profiles?.length){current.paragraph_profiles=[];changed=true;}return current;});
+watch(paragraphLists,(nextLists,prevLists)=>{
+ if(!prevLists)return;
+ let changed=false;
+ const items=props.sections.map((_,i)=>{
+  const current={...props.deliveries[i]};
+  const prev=prevLists[i]||[],next=nextLists[i]||[];
+  const prevProfiles=current.paragraph_profiles||[];
+  if(next.length===prev.length||!prevProfiles.length)return current;
+  const entries=prev.map((text,idx)=>({key:text.trim(),profile:prevProfiles[idx]||'auto',used:false})).filter(entry=>entry.profile!=='auto');
+  const remapped=next.map(text=>{
+   const key=text.trim();
+   let match=entries.find(e=>!e.used&&e.key===key);
+   if(!match)match=entries.find(e=>!e.used&&e.key.length>=16&&(key.startsWith(e.key.slice(0,32))||e.key.startsWith(key.slice(0,32))));
+   if(match){match.used=true;return match.profile;}
+   return 'auto';
+  });
+  while(remapped.length&&remapped[remapped.length-1]==='auto')remapped.pop();
+  if(JSON.stringify(remapped)!==JSON.stringify(prevProfiles)){
+   current.paragraph_profiles=remapped;
+   changed=true;
+  }
+  return current;
+ });
  if(changed)emit('update:deliveries',items);
 });
 async function ensurePlan(){
@@ -53,10 +82,10 @@ defineExpose({ready,hash,estimatedSeconds,ensurePlan});
 <template>
  <section class="speech-tools" :class="{ compact }" :aria-label="$t('Tốc độ và tùy chọn đọc')">
   <SpeechRateControl :model-value="modelValue.rate_percent ?? 0" :disabled="busy" :hint="rateHint" @update:model-value="option('rate_percent',$event)" />
-  <details v-if="!speedOnly" class="speech-advanced" :open="!compact"><summary>{{ $t('Tùy chọn đọc') }}</summary>
+  <details v-if="!speedOnly" class="speech-advanced"><summary><span>{{ $t('Tùy chọn đọc') }}</span><span v-if="activeAdvancedCount" class="pill purple">{{ activeAdvancedCount }}</span></summary>
   <div class="field"><label>{{ $t(compact ? 'Phong cách' : 'Phong cách chung') }}<select class="input" :value="modelValue.profile" :disabled="busy" @change="option('profile',$event.target.value)"><option v-for="[id,label] in choices" :key="id" :value="id">{{ $t(id==='auto'?'Theo phong cách ban đầu':label) }}</option></select></label></div>
   <details class="speech-details"><summary>{{ $t(compact ? 'Chỉnh từng đoạn' : 'Phong cách từng mục và đoạn') }}</summary>
-   <p class="text-muted">{{ $t(compact ? 'Dòng trống tách đoạn. Thêm hoặc xóa đoạn sẽ đặt lại phong cách riêng.' : 'Một dòng trống phân chia hai đoạn. Sau khi thêm hoặc xóa đoạn, các lựa chọn riêng của mục đó được đặt lại để tránh áp dụng nhầm.') }}</p>
+   <p class="text-muted">{{ $t(compact ? 'Dòng trống tách đoạn. Phong cách của các đoạn giữ nguyên nội dung sẽ được giữ lại.' : 'Một dòng trống phân chia hai đoạn. Phong cách riêng của các đoạn giữ nguyên nội dung sẽ được tự động bảo toàn khi thêm hoặc xóa đoạn.') }}</p>
    <div v-for="(section,i) in sections" :key="i" class="speech-section">
     <label>{{ section.title || $t('Nội dung') }}<select class="input" :value="deliveries[i]?.profile || 'auto'" :disabled="busy" @change="sectionOption(i,'profile',$event.target.value)"><option v-for="[id,label] in choices" :key="id" :value="id">{{ $t(label) }}</option></select></label>
     <div v-for="(paragraph,j) in paragraphLists[i]" :key="j" class="speech-paragraph"><span>{{ $t('Đoạn {0}',[j+1]) }} · {{ paragraph.slice(0,75) }}{{ paragraph.length>75?'…':'' }}</span><select class="input" :value="deliveries[i]?.paragraph_profiles?.[j] || 'auto'" :disabled="busy" :aria-label="$t('Phong cách đoạn {0}',[j+1])" @change="paragraphOption(i,j,$event.target.value)"><option v-for="[id,label] in choices" :key="id" :value="id">{{ $t(label) }}</option></select></div>
@@ -75,9 +104,10 @@ defineExpose({ready,hash,estimatedSeconds,ensurePlan});
 
 <style scoped>
 .speech-advanced { margin:16px 0; }
-.speech-advanced>summary { cursor:pointer;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:14px; }
-.speech-tools { border:1px solid var(--line);background:var(--surface-raised);border-radius:14px;padding:20px;margin:20px 0; }
-.speech-tools.compact { border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:20px 0 0;margin:20px 0 0;min-width:0; }
+.speech-advanced>summary { cursor:pointer;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:12px; }
+.speech-advanced>summary>span:first-child { margin-right:auto; }
+.speech-tools { border:1px solid var(--line);background:var(--surface-raised);border-radius:12px;padding:16px;margin:20px 0; }
+.speech-tools.compact { border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:16px 0 0;margin:20px 0 0;min-width:0; }
 .compact .speech-paragraph { grid-template-columns:minmax(0,1fr); }
 .compact .speech-dictionary>span { display:none; }
 .compact .speech-dictionary { grid-template-columns:minmax(0,1fr) auto; }
@@ -91,8 +121,8 @@ defineExpose({ready,hash,estimatedSeconds,ensurePlan});
 .compact .text-muted { font-size:12px;line-height:1.65; }
 .speech-help { margin-top:16px;font-size:12px;line-height:1.7;color:var(--muted); }
 .speech-help summary { cursor:pointer;font-weight:600; }
-.speech-help p { margin:10px 0 0; }
-.speech-heading {display:flex;gap:9px;align-items:center;flex-wrap:wrap}.speech-heading h3{margin:0;font-size:17px}.speech-heading>.ui-icon{color:var(--accent)}
-.speech-details{border-top:1px solid var(--line);padding:14px 0}.speech-details summary{cursor:pointer;font-weight:600;font-size:13px}.speech-tools label{font-size:13px}.speech-tools label>.input{display:block;margin-top:7px}.speech-section{padding:14px 0}.speech-paragraph{display:grid;grid-template-columns:minmax(0,1fr) 175px;align-items:center;gap:12px;margin-top:10px}.speech-paragraph>span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.speech-check{display:flex;gap:10px;align-items:center;margin-top:16px}.speech-dictionary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:12px 0}.speech-tools>small{display:block;margin-top:14px;line-height:1.8}
-@media(max-width:600px){.speech-tools{padding:14px}.speech-paragraph{grid-template-columns:1fr}.speech-dictionary{grid-template-columns:1fr auto}.speech-dictionary>span{display:none}.speech-dictionary>.input:nth-of-type(2){grid-column:1;grid-row:auto}}
+.speech-help p { margin:12px 0 0; }
+.speech-heading {display:flex;gap:8px;align-items:center;flex-wrap:wrap}.speech-heading h3{margin:0;font-size:16px}.speech-heading>.ui-icon{color:var(--accent)}
+.speech-details{border-top:1px solid var(--line);padding:12px 0}.speech-details summary{cursor:pointer;font-weight:600;font-size:13px}.speech-tools label{font-size:13px}.speech-tools label>.input{display:block;margin-top:8px}.speech-section{padding:12px 0}.speech-paragraph{display:grid;grid-template-columns:minmax(0,1fr) 176px;align-items:center;gap:12px;margin-top:12px}.speech-paragraph>span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.speech-check{display:flex;gap:8px;align-items:center;margin-top:16px}.speech-dictionary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:12px 0}.speech-tools>small{display:block;margin-top:12px;line-height:1.8}
+@media(max-width:600px){.speech-tools{padding:16px}.speech-paragraph{grid-template-columns:1fr}.speech-dictionary{grid-template-columns:1fr auto}.speech-dictionary>span{display:none}.speech-dictionary>.input:nth-of-type(2){grid-column:1;grid-row:auto}}
 </style>

@@ -194,7 +194,7 @@ button:disabled { opacity: .6; cursor: wait; }
   .welcome-page { padding: 0 32px; }
   .welcome-main { gap: 40px; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
   .welcome-account { padding: 30px; }
-  #welcome-title { font-size: 42px; letter-spacing: -1.8px; }
+  #welcome-title { font-size: 42px; letter-spacing: -0.02em; }
   .sound-heading { flex-wrap: wrap; }
 }
 @media (max-width: 760px) {
@@ -208,7 +208,7 @@ button:disabled { opacity: .6; cursor: wait; }
   .sound-illustration { order: 3; margin-top: 0; }
   .welcome-features { order: 4; margin-top: 0; }
   #welcome-title { font-size: clamp(30px, 6.5vw, 40px); }
-  .story-eyebrow { margin-bottom: 16px; font-size: 10px; letter-spacing: 1.3px; }
+  .story-eyebrow { margin-bottom: 16px; font-size: 12px; letter-spacing: 0; }
   .story-description { font-size: 14px; margin-top: 18px; }
   .sound-illustration { padding: 16px 20px; }
   .sound-wave { height: 48px; margin: 18px 0; gap: 4px; }
@@ -216,12 +216,12 @@ button:disabled { opacity: .6; cursor: wait; }
   .welcome-features li { gap: 8px; }
   .welcome-account { padding: 28px; }
   .account-symbol { margin-bottom: 18px; }
-  .welcome-footer { flex-direction: column; align-items: center; text-align: center; gap: 4px; font-size: 10px; }
+  .welcome-footer { flex-direction: column; align-items: center; text-align: center; gap: 4px; font-size: 11px; }
 }
 @media (max-width: 380px) {
   .welcome-page { padding: 0 18px; }
   .welcome-account { padding: 24px; }
-  #welcome-title { letter-spacing: -1.2px; }
+  #welcome-title { letter-spacing: -0.02em; }
   .sound-badge { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

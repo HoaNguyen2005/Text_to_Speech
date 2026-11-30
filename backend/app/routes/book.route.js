@@ -141,7 +141,8 @@ router.param('id', async (req, res, next, id) => {
     next();
 });
 router.get('/:id', async (req, res) => res.json(await present(req.bookJob)));
-router.get('/:id/subtitles',async(req,res)=>require('../services/subtitle_download.service')(res,req.bookJob.status==='completed'?req.bookJob.result?.subtitle_url:null));
+router.get('/:id/audio', async (req, res) => require('../services/audio_download.service')(res, req.bookJob.status === 'completed' ? req.bookJob.result?.audio_url : null, req.bookJob.result?.book_metadata?.title || req.bookJob.book_metadata?.title || req.bookJob.title));
+router.get('/:id/subtitles',async(req,res)=>require('../services/subtitle_download.service')(res,req.bookJob.status==='completed'?req.bookJob.result?.subtitle_url:null,req.bookJob.result?.book_metadata?.title||req.bookJob.book_metadata?.title||req.bookJob.title));
 router.delete('/:id', async (req, res) => {
     const pending = await transaction(async (client) => {
         // Serialize with worker publication/checkpoints and actions from other tabs.

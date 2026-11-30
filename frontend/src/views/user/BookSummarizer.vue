@@ -3,12 +3,13 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router';
 import UiIcon from '@/components/UiIcon.vue';
 import StudioBanner from '@/components/StudioBanner.vue';
-import { getLocaleTag } from '@/composables/useLocale';
+import { getLocaleTag, translate } from '@/composables/useLocale';
 import { confirmAction, useFeedback, notify } from '@/composables/useNotifications';
 import BookAttribution from '@/components/BookAttribution.vue';
 import BookDraftEditor from '@/components/BookDraftEditor.vue';
 import SpeechRateControl from '@/components/SpeechRateControl.vue';
 import VoicePicker from '@/components/VoicePicker.vue';
+import AudioDownload from '@/components/AudioDownload.vue';
 import SubtitleDownload from '@/components/SubtitleDownload.vue';
 import SummaryDownload from '@/components/SummaryDownload.vue';
 import api from '@/services/api';
@@ -35,7 +36,16 @@ const availableProviders = ref([
   { provider_id: 'vieneu', name: 'VieNeu-TTS', is_active: true },
 ]);
 const providersLockedOut = computed(() => availableProviders.value.length === 0);
-const providerNames = { edge: 'Edge + OpenVoice', vieneu: 'VieNeu-TTS' };
+const providerNames = computed(() => ({
+  edge: translate('Tiêu chuẩn · Nhanh & ổn định'),
+  vieneu: translate('Tự nhiên · Giàu ngữ điệu (VieNeu)'),
+}));
+const providerDisplayName = (item) => providerNames.value[item?.provider_id] || item?.name || '';
+const providerHint = computed(() => ({
+  edge: 'Xử lý nhanh, phù hợp sách nói dài và giọng riêng cơ bản.',
+  vieneu: 'Ngữ điệu tiếng Việt tự nhiên, phù hợp kể chuyện và đọc sách.',
+}[ttsProvider.value] || ''));
+const dragging = ref(false);
 const selectedVoiceId = ref('');
 const voiceChoices = ref({ standard: [], clone: [] });
 const loadingVoices = ref(false);
@@ -147,9 +157,7 @@ async function fetchVoiceChoices() {
   } finally { loadingVoices.value = false; }
 }
 
-async function handleFileUpload(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+async function readSourceFile(file) {
   if (!file || busy.value || workspace.value) return;
   errorMessage.value = '';
   fileError.value = '';
@@ -207,6 +215,19 @@ async function handleFileUpload(event) {
     fileError.value = { key: 'Không đọc được {0}: {1}{2}', params: [file.name, { key: reason }, { key: fullText.value ? ' Nội dung trước đó vẫn được giữ nguyên.' : '' }] };
     fileStatus.value = '';
   } finally { reading.value = false; }
+}
+
+async function handleFileUpload(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  await readSourceFile(file);
+}
+
+async function handleFileDrop(event) {
+  dragging.value = false;
+  if (busy.value || workspace.value) return;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) await readSourceFile(file);
 }
 
 async function selectJob(job) {
@@ -368,7 +389,13 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
       <section v-if="!workspace" ref="sourcePanel" class="panel" aria-labelledby="book-upload-title">
         <div class="panel-heading"><h2 id="book-upload-title"><UiIcon name="book" />{{ $t("Tài liệu của bạn") }}</h2><span class="pill">TXT · MD · DOCX · PDF</span></div>
         <input type="file" ref="fileInput" @change="handleFileUpload" accept=".txt,.md,.docx,.pdf" :disabled="busy" hidden />
-        <div class="upload-area"><UiIcon name="upload" /><h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3><p>{{ $t("Đọc toàn bộ nội dung, tối đa 30 MB và 1 triệu ký tự. PDF scan cần chuyển thành văn bản trước.") }}</p><button type="button" class="btn" :disabled="busy" @click="fileInput?.click()"><UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}</button></div>
+        <div
+          class="upload-area"
+          :class="{ 'is-dragging': dragging }"
+          @dragover.prevent="dragging = !busy && !workspace"
+          @dragleave.self="dragging = false"
+          @drop.prevent="handleFileDrop"
+        ><UiIcon name="upload" /><h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3><p>{{ $t("Kéo thả hoặc chọn tài liệu, tối đa 30 MB và 1 triệu ký tự. PDF scan cần chuyển thành văn bản trước.") }}</p><button type="button" class="btn" :disabled="busy" @click="fileInput?.click()"><UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}</button></div>
         <div v-if="reading && fileStatus" class="notice book-file-feedback" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t(fileStatus) }}</div>
         <div class="book-metadata-form">
           <div class="field"><label for="book-title">{{ $t("Tên sách / tài liệu") }} <span aria-hidden="true">*</span></label><input id="book-title" v-model="bookTitle" class="input" maxlength="200" required :disabled="busy" :placeholder="$t('Nhập đúng tên tác phẩm')" /></div>
@@ -381,7 +408,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
       <button v-if="connectionMessage" class="btn small" type="button" @click="poll"><UiIcon name="refresh" />{{ $t("Kết nối lại") }}</button>
       <section v-if="creating && !selected" class="panel book-submitting" aria-live="polite"><span class="spinner" aria-hidden="true"></span><h2>{{ $t('Đang gửi yêu cầu…') }}</h2><p class="text-muted">{{ $t('Đang chuẩn bị không gian duyệt bản tóm tắt.') }}</p></section>
       <section v-if="selected" class="panel" aria-labelledby="book-progress-title">
-        <div class="panel-heading"><h2 id="book-progress-title"><UiIcon name="spark" />{{ selected.title }}</h2><span class="pill" :class="{ green: selected.status === 'completed', purple: active(selected) }">{{ $t(statusLabel(selected)) }}</span></div>
+        <div class="panel-heading"><h2 id="book-progress-title"><UiIcon name="book" />{{ selected.title }}</h2><span class="pill" :class="{ green: selected.status === 'completed', purple: active(selected) }">{{ $t(statusLabel(selected)) }}</span></div>
         <div class="result-meta"><span class="pill">{{ $t("Mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span><span v-if="selected.selected_voice?.origin" class="pill">{{ $t(selected.selected_voice.origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span><span class="text-muted">{{ formatDate(selected.createdAt) }}</span></div>
         <p v-if="selected.selected_voice?.name || selected.result?.voice" class="text-muted">{{ $t("Giọng sử dụng:") }} <span class="voice-name-frame" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''"><strong :class="voiceTierClass(selected.selected_voice) ? `tier-text-${voiceTierClass(selected.selected_voice)}` : ''">{{ selected.selected_voice?.name || selected.result.voice }}</strong></span></p>
         <BookAttribution :metadata="selected.result?.book_metadata || selected.book_metadata" :fallback-title="selected.title" />
@@ -403,7 +430,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         <template v-if="selected.status === 'failed'">
           <button type="button" class="text-button" @click="notify(selected.error, { kind: 'error' })">{{ $t('Xem thông báo lỗi') }}</button>
           <template v-if="selected.source_duration_issue"><p class="notice error">{{ $t('Nguồn quá ngắn cho thời lượng đã chọn. Hãy chọn lại thời lượng hoặc thêm nội dung nguồn rồi gửi yêu cầu mới.') }}</p><button type="button" class="btn" :disabled="navigationLocked" @click="startNewSummary(selected.source_duration_issue.max_minutes)">{{ $t('Tạo tóm tắt mới') }}</button></template>
-          <template v-else><p v-if="selected.retry_state?.provider === 'gemini'" class="text-muted">{{ $t('Mã lỗi: {0} · HTTP: {1} · Bước: {2}', [selected.retry_state.code, selected.retry_state.http_status || '—', selected.retry_state.provider_stage]) }}</p><p class="text-muted">{{ $t("Các phần đã xử lý được giữ lại. Thử lại sẽ tiếp tục từ điểm đã lưu.") }}</p><div class="result-meta"><button type="button" class="btn primary" :disabled="submitting" @click="jobAction('retry')"><UiIcon name="refresh" />{{ $t("Tiếp tục từ phần lỗi") }}</button><button v-if="selected.workflow_version === 'review-v1' && selected.draft" type="button" class="btn" :disabled="submitting" @click="jobAction('review')">{{ $t('Quay lại chỉnh bản tóm tắt') }}</button></div></template>
+          <template v-else><details v-if="selected.retry_state?.provider === 'gemini'" class="book-settings-help"><summary>{{ $t('Chi tiết kỹ thuật') }}</summary><p>{{ $t('Mã lỗi: {0} · HTTP: {1} · Bước: {2}', [selected.retry_state.code, selected.retry_state.http_status || '—', selected.retry_state.provider_stage]) }}</p></details><p class="text-muted">{{ $t("Các phần đã xử lý được giữ lại. Thử lại sẽ tiếp tục từ điểm đã lưu.") }}</p><div class="result-meta"><button type="button" class="btn primary" :disabled="submitting" @click="jobAction('retry')"><UiIcon name="refresh" />{{ $t("Tiếp tục từ phần lỗi") }}</button><button v-if="selected.workflow_version === 'review-v1' && selected.draft" type="button" class="btn" :disabled="submitting" @click="jobAction('review')">{{ $t('Quay lại chỉnh bản tóm tắt') }}</button></div></template>
         </template>
         <p v-if="selected.status === 'cancelled'" class="text-muted">{{ $t("Yêu cầu đã hủy. Bạn có thể gửi yêu cầu mới với thời lượng khác.") }}</p>
         <div v-if="selected.status !== 'completed' && selected.progress?.phase !== 'publishing'" class="book-discard-action">
@@ -415,9 +442,20 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
           <div class="result-meta"><span class="pill purple">{{ selected.result.voice }}</span><span class="pill">{{ selected.result.genre }}</span></div>
           <p class="text-muted">{{ selected.result.reason }}</p><p v-if="selected.result.warning" class="notice">{{ $t(selected.result.warning) }}</p>
           <audio controls preload="none" :src="selected.result.audio_url" class="audio-player" :aria-label="$t('Sách nói đã tạo')"></audio>
-          <SubtitleDownload v-if="selected.result.subtitle_url" :endpoint="`/api/book-jobs/${selected._id}/subtitles`" />
+          <div class="audio-actions">
+            <AudioDownload
+              :endpoint="`/api/book-jobs/${selected._id}/audio`"
+              :fallback-url="selected.result.audio_url"
+              :filename="selected.result.book_metadata?.title || selected.book_metadata?.title || selected.title"
+            />
+            <SubtitleDownload
+              v-if="selected.result.subtitle_url"
+              :endpoint="`/api/book-jobs/${selected._id}/subtitles`"
+              :filename="selected.result.book_metadata?.title || selected.book_metadata?.title || selected.title"
+            />
+            <router-link to="/history" class="btn small">{{ $t("Mở trong thư viện") }}<UiIcon name="arrow" /></router-link>
+          </div>
           <p v-if="selected.result.subtitle_url" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
-          <router-link to="/history" class="btn small book-history-link">{{ $t("Mở trong thư viện") }}<UiIcon name="arrow" /></router-link>
           <details class="book-script"><summary>{{ $t("Xem kịch bản sách nói") }}</summary><p class="summary-content">{{ selected.result.summary }}</p></details>
           <SummaryDownload v-if="selected.result.summary" :title="selected.title" :metadata="selected.result.book_metadata || selected.book_metadata" :text="selected.result.summary" />
         </template>
@@ -439,8 +477,9 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
             <label for="book-tts-provider">{{ $t('Bộ tạo giọng') }}</label>
             <select id="book-tts-provider" v-model="ttsProvider" class="input" :disabled="busy || loadingVoices || providersLockedOut">
               <option v-if="providersLockedOut" value="" disabled>{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</option>
-              <option v-for="item in availableProviders" :key="item.provider_id" :value="item.provider_id">{{ item.name }}</option>
+              <option v-for="item in availableProviders" :key="item.provider_id" :value="item.provider_id">{{ providerDisplayName(item) }}</option>
             </select>
+            <small v-if="providerHint">{{ $t(providerHint) }}</small>
           </div>
           <div class="field book-voice-choice">
             <label>{{ $t('Chọn giọng đọc') }} <span aria-hidden="true">*</span></label>
@@ -452,7 +491,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         </div>
         <SpeechRateControl v-model="ratePercent" :disabled="busy" :hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" class="book-new-rate" />
         <details class="book-settings-help"><summary>{{ $t('Lưu ý khi tạo') }}</summary><p>{{ $t('Xem lại bản tóm tắt trước khi tạo âm thanh. Nguồn ngắn có thể cho thời lượng ngắn hơn.') }}</p><p>{{ $t('Để đổi giọng đã gửi, hãy tạo yêu cầu mới.') }}</p></details>
-        <div class="settings-actions"><button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || loadingVoices || !!voiceError || providersLockedOut || !fullText.trim()" @click="processBook"><span v-if="submitting" class="spinner" aria-hidden="true"></span><UiIcon v-else name="spark" />{{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}</button></div>
+        <div class="settings-actions"><button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || loadingVoices || !!voiceError || providersLockedOut || !fullText.trim()" @click="processBook"><span v-if="submitting" class="spinner" aria-hidden="true"></span><UiIcon v-else name="wave" />{{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}</button></div>
         <p v-if="workerOnline === false" class="notice">{{ $t("Worker đang tắt. Yêu cầu sẽ chờ xử lý.") }}</p>
 
       </section>

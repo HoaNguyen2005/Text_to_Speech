@@ -1,7 +1,7 @@
 const fs=require('fs/promises');
 const path=require('path');
 const storage=require('./storage.service');
-module.exports=async function download(res,value){
+module.exports=async function download(res,value,title){
     const problem=(status,message)=>Object.assign(new Error(message),{status});
     if(typeof value!=='string')throw problem(404,'Chưa có phụ đề cho bản âm thanh này.');
     const key=storage.isStorageKey(value)?value:null;
@@ -21,5 +21,7 @@ module.exports=async function download(res,value){
         if(path.dirname(file)!==root)throw problem(404,'Không tìm thấy phụ đề.');
         try{if((await fs.stat(file)).size>2*1024*1024)throw problem(503,'Phụ đề vượt giới hạn tải.');buffer=await fs.readFile(file);}catch(error){if(error.code==='ENOENT')throw problem(404,'Không tìm thấy phụ đề.');throw error;}
     }
-    res.attachment(name).set('Content-Type','application/x-subrip; charset=utf-8').set('Cache-Control','private, no-store').send(buffer);
+    const safeTitle=typeof title==='string'?title.normalize('NFC').replace(/[\r\n\0\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim().slice(0,90).trim().replace(/[. ]+$/g,''):'';
+    const attachmentName=safeTitle?`${safeTitle}.srt`:name;
+    res.attachment(attachmentName).set('Content-Type','application/x-subrip; charset=utf-8').set('Cache-Control','private, no-store').send(buffer);
 };
