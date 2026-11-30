@@ -90,7 +90,11 @@ async function onUserChange(user, field, event) {
 }
 async function changeTier(user,event){
   const account_class=event.target.value;event.target.value=user.account_class||'free';
-  if(!await confirmAction('Thay đổi gói tài khoản này theo thời hạn đã chọn?',{title:'Thay đổi gói tài khoản',confirmLabel:'Lưu thay đổi'}))return;
+  const durationKey = grantDays.value === 30 ? 'Cấp 30 ngày' : grantDays.value === 365 ? 'Cấp 365 ngày' : 'Cấp vĩnh viễn';
+  if(!await confirmAction({
+    key: 'Đổi hạng tài khoản {0} sang {1} ({2})?',
+    params: [user.fullName || user.email, account_class.toUpperCase(), { key: durationKey }],
+  },{title:'Thay đổi gói tài khoản',confirmLabel:'Lưu thay đổi'}))return;
   busy.value=user._id;
   try{await api.put(`/api/auth/users/${user._id}/account-class`,{account_class,duration_days:grantDays.value});await fetchData();notify('Đã cập nhật gói tài khoản.',{kind:'success'});}
   catch(error){errorMessage.value=error.response?.data?.error||'Không thể cập nhật tài khoản. Vui lòng thử lại.';}finally{busy.value='';}
@@ -203,10 +207,11 @@ async function toggleProviderLock(provider) {
           <label for="admin-tier-filter">{{ $t('Hạng tài khoản') }}</label>
           <select id="admin-tier-filter" v-model="tierFilter" class="input role-filter" :aria-label="$t('Lọc hạng tài khoản')"><option value="">{{ $t('Tất cả hạng tài khoản') }}</option><option value="free">Free</option><option value="gold">Gold</option><option value="diamond">Diamond</option></select>
         </div>
-        <div class="field admin-toolbar-field">
-          <label for="admin-grant-days">{{ $t('Thời hạn khi cấp gói') }}</label>
-          <select id="admin-grant-days" v-model="grantDays" class="input role-filter" :aria-label="$t('Thời hạn cấp gói')"><option :value="30">{{ $t('Cấp 30 ngày') }}</option><option :value="365">{{ $t('Cấp 365 ngày') }}</option><option :value="null">{{ $t('Cấp vĩnh viễn') }}</option></select>
-        </div>
+      </div>
+      <div class="admin-grant-bar">
+        <label for="admin-grant-days">{{ $t('Thời hạn khi cấp gói') }}</label>
+        <select id="admin-grant-days" v-model="grantDays" class="input role-filter" :aria-label="$t('Thời hạn cấp gói')"><option :value="30">{{ $t('Cấp 30 ngày') }}</option><option :value="365">{{ $t('Cấp 365 ngày') }}</option><option :value="null">{{ $t('Cấp vĩnh viễn') }}</option></select>
+        <small class="text-muted">{{ $t('Áp dụng khi đổi hạng tài khoản trong bảng bên dưới.') }}</small>
       </div>
       <div v-if="!filteredUsers.length" class="empty-state"><div class="empty-icon"><UiIcon name="users" /></div><h2>{{ $t("Chưa có tài khoản phù hợp") }}</h2><p>{{ $t("Thử đổi từ khóa hoặc bộ lọc vai trò.") }}</p></div>
       <div v-else class="table-scroll" tabindex="0" role="region" :aria-label="$t('Bảng tài khoản — cuộn ngang để xem các cột')">
@@ -305,25 +310,28 @@ async function toggleProviderLock(provider) {
 </template>
 
 <style scoped>
-.admin-users-toolbar { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(150px, 1fr)); gap: 14px; align-items: end; }
+.admin-users-toolbar { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(160px, 1fr)); gap: 12px; align-items: end; }
 .admin-toolbar-search .search-field { max-width: none; min-width: 0; }
-.admin-toolbar-field > label, .admin-toolbar-search > label { font-size: 11px; color: var(--muted); font-weight: 600; }
-.admin-users-toolbar .role-filter { width: 100%; max-width: none; font-size: 13px; min-height: 42px; }
-.admin-users-toolbar .search-field .input { min-height: 42px; font-size: 13px; }
-.admin-users-toolbar .search-field > .ui-icon { top: 13px; }
-.admin-tier-cell { display: grid; gap: 6px; min-width: 124px; }
-.admin-table-select { min-height: 38px; padding: 6px 28px 6px 10px; font-size: 12px; border-radius: 9px; }
+.admin-toolbar-field > label, .admin-toolbar-search > label { font-size: 12px; color: var(--muted); font-weight: 600; }
+.admin-users-toolbar .role-filter { width: 100%; max-width: none; font-size: 13px; min-height: 40px; }
+.admin-users-toolbar .search-field .input { min-height: 40px; font-size: 13px; }
+.admin-users-toolbar .search-field > .ui-icon { top: 12px; }
+.admin-grant-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
+.admin-grant-bar > label { font-size: 12px; font-weight: 600; color: var(--ink); }
+.admin-grant-bar > select { width: auto; min-width: 160px; min-height: 36px; font-size: 12px; }
+.admin-tier-cell { display: grid; gap: 8px; min-width: 124px; }
+.admin-table-select { min-height: 36px; padding: 6px 28px 6px 10px; font-size: 12px; border-radius: 8px; }
 .voice-code { min-width: 12ch; max-width: 26ch; overflow-wrap: anywhere; }
 .provider-cell { display: grid; gap: 4px; max-width: 360px; }
 .provider-cell small { line-height: 1.5; }
-.provider-code { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-raised); font-size: 11px; color: var(--ink); }
-.provider-lock-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.provider-code { display: inline-block; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-raised); font-family: var(--font-mono); font-size: 11px; color: var(--ink); }
+.provider-lock-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .data-table .voice-actions-column { text-align: center; }
 .admin-voice-actions { display: inline-grid; grid-template-columns: repeat(2, 1fr); gap: 8px; white-space: nowrap; }
-.admin-feedback { margin-bottom: 18px; }
+.admin-feedback { margin-bottom: 16px; }
 .role-filter { width: auto; max-width: 200px; font-size: 12px; }
-.self-label { margin-left: 5px; color: var(--muted); font-size: 10px; font-weight: 500; }
+.self-label { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 500; }
 .table-person .pending-label { color: var(--warning); }
-@media (max-width: 950px) { .admin-users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 950px) { .admin-users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-grant-bar { padding: 12px 20px; } }
 @media (max-width: 560px) { .admin-users-toolbar { grid-template-columns: 1fr; } }
 </style>

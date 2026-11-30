@@ -1,18 +1,22 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import UiIcon from '@/components/UiIcon.vue';
 import StudioBanner from '@/components/StudioBanner.vue';
 import { getLocaleTag, translate } from '@/composables/useLocale';
 import BookAttribution from '@/components/BookAttribution.vue';
+import AudioDownload from '@/components/AudioDownload.vue';
 import SubtitleDownload from '@/components/SubtitleDownload.vue';
 import SummaryDownload from '@/components/SummaryDownload.vue';
 import api from '@/services/api';
-import { useFeedback } from '@/composables/useNotifications';
+import { confirmAction, useFeedback, notify } from '@/composables/useNotifications';
 
+const router = useRouter();
 const history = ref([]);
 const search = ref('');
 const filteredHistory = computed(() => history.value.filter(item => [item.title, item.book_metadata?.title, item.book_metadata?.author, item.book_metadata?.source, item.text, item.voice_name, item.teacher_id, styleNames[item.style_id] || item.style_id, translate(styleNames[item.style_id] || item.style_id)].join(' ').toLocaleLowerCase('vi-VN').includes(search.value.trim().toLocaleLowerCase('vi-VN'))));
 const loading = ref(true);
+const deletingId = ref('');
 const errorMessage = useFeedback('error', { action: { label: 'Thử lại', run: () => fetchHistory() } });
 
 const styleNames = {
@@ -34,6 +38,49 @@ const formatDate = (iso) => {
 const truncate = (t) => (t && t.length > 180 ? t.slice(0, 180) + '…' : t);
 const durationLabel = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
 const voiceTier = ({ voice_class }) => ['gold', 'diamond'].includes(voice_class) ? voice_class : '';
+const downloadTitle = (item) =>
+  item.book_metadata?.title
+  || item.title
+  || String(item.text || '').split(/\r?\n/)[0]?.trim().slice(0, 50)
+  || 'text2speech';
+
+function openInEditor(item) {
+  try {
+    sessionStorage.setItem('text2speech.editor-handoff', JSON.stringify({
+      text: item.text || '',
+      sourceName: item.book_metadata?.title || item.title || '',
+      speechOptions: item.speech_config ? {
+        version: 'speech-v1',
+        profile: item.speech_config.profile || 'auto',
+        normalize: Boolean(item.speech_config.normalize),
+        dictionary: Array.isArray(item.speech_config.dictionary) ? item.speech_config.dictionary : [],
+        rate_percent: Number(item.speech_config.rate_percent) || 0,
+      } : null,
+    }));
+  } catch { /* Ignore sessionStorage restrictions. */ }
+  router.push('/');
+}
+
+async function deleteItem(item) {
+  if (deletingId.value) return;
+  const ok = await confirmAction('Xóa bản âm thanh này khỏi thư viện? Lượt tạo đã sử dụng trong ngày vẫn được giữ nguyên.', {
+    title: 'Xóa khỏi lịch sử?',
+    confirmLabel: 'Xóa',
+    danger: true,
+  });
+  if (!ok) return;
+  deletingId.value = item._id;
+  errorMessage.value = '';
+  try {
+    await api.delete(`/api/history/${item._id}`);
+    history.value = history.value.filter(entry => entry._id !== item._id);
+    notify('Đã xóa bản âm thanh khỏi lịch sử.', { kind: 'success' });
+  } catch (error) {
+    errorMessage.value = error.response?.data?.error || 'Chưa xóa được bản âm thanh. Hãy thử lại.';
+  } finally {
+    deletingId.value = '';
+  }
+}
 
 const fetchHistory = async () => {
   loading.value = true;
@@ -42,7 +89,7 @@ const fetchHistory = async () => {
     const res = await api.get('/api/history');
     history.value = res.data;
   } catch (error) {
-    errorMessage.value = error.response?.data?.error || 'Không thể tải lịch sử!';
+    errorMessage.value = error.response?.data?.error || 'Không thể tải lịch sử.';
   } finally {
     loading.value = false;
   }
@@ -74,8 +121,37 @@ onMounted(fetchHistory);
         <BookAttribution v-if="item.book_job_id || item.ai_assisted" :metadata="item.book_metadata" :fallback-title="item.title" />
         <p v-if="item.speech_config?.verification_method==='user'" class="text-muted">{{ $t('Người dùng tự duyệt') }}</p>
         <p class="history-text">{{ truncate(item.text) }}</p><audio controls preload="none" :src="item.audio_url" class="audio-player" :aria-label="$t('Nghe bản âm thanh ')+(index+1)"></audio>
-        <SubtitleDownload v-if="item.subtitle_url" :endpoint="`/api/history/${item._id}/subtitles`" />
-        <SummaryDownload v-if="(item.book_job_id || item.ai_assisted) && item.text" :title="item.title" :metadata="item.book_metadata" :text="item.text" />
+        <div class="audio-actions">
+          <AudioDownload
+            :endpoint="`/api/history/${item._id}/audio`"
+            :fallback-url="item.audio_url"
+            :filename="downloadTitle(item)"
+          />
+          <SubtitleDownload
+            v-if="item.subtitle_url"
+            :endpoint="`/api/history/${item._id}/subtitles`"
+            :filename="downloadTitle(item)"
+          />
+          <SummaryDownload
+            v-if="(item.book_job_id || item.ai_assisted) && item.text"
+            :title="item.title"
+            :metadata="item.book_metadata"
+            :text="item.text"
+          />
+          <button v-if="item.text" type="button" class="btn small" @click="openInEditor(item)">
+            <UiIcon name="edit" />{{ $t('Mở vào trình soạn') }}
+          </button>
+          <button
+            type="button"
+            class="btn small danger history-delete-btn"
+            :disabled="deletingId === item._id"
+            @click="deleteItem(item)"
+          >
+            <span v-if="deletingId === item._id" class="spinner" aria-hidden="true" />
+            <UiIcon v-else name="trash" />
+            {{ $t('Xóa') }}
+          </button>
+        </div>
         <p v-if="item.subtitle_url" class="text-muted">{{ $t('Mốc câu trong phụ đề là ước lượng theo đoạn âm thanh đo được.') }}</p>
       </article>
     </div>
@@ -85,4 +161,6 @@ onMounted(fetchHistory);
 <style scoped>
 .result-meta .voice-name-frame { font-size: 12px; overflow-wrap: anywhere; }
 .result-meta .voice-name-frame .ui-icon { width: 13px; height: 13px; flex-shrink: 0; }
+.history-delete-btn { margin-left: auto; }
+@media (max-width: 520px) { .history-delete-btn { margin-left: 0; } }
 </style>

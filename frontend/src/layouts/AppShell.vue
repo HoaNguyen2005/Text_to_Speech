@@ -61,7 +61,7 @@ onBeforeUnmount(() => { screenQuery?.removeEventListener('change', updateScreen)
 .shell-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 12px 36px; border-bottom: 1px solid var(--line); background: var(--canvas); }
 .shell-topbar-leading, .shell-topbar-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .shell-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
-.shell-breadcrumb strong { font-weight: 550; color: var(--ink); }
+.shell-breadcrumb strong { font-weight: 600; color: var(--ink); }
 .breadcrumb-divider { color: var(--line-strong); }
 .shell-menu-button { display: none; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text-body); }
 .sidebar-drawer { position: fixed; inset: 12px auto 12px 12px; width: min(292px, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: none; max-width: none; margin: 0; padding: 0; overflow: visible; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }

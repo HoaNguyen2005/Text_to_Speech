@@ -50,7 +50,7 @@ export function confirmAction(message, options = {}) {
   return dialog({ kind: 'warning', title: 'Xác nhận thao tác', confirmLabel: 'Xác nhận', cancelLabel: 'Quay lại', ...options, message, confirmation: true });
 }
 export function showWelcome(message, options = {}) {
-  return dialog({ kind: 'success', title: 'Chào mừng trở lại!', confirmLabel: 'Bắt đầu sử dụng', ...options, message, confirmation: false });
+  return dialog({ kind: 'success', title: 'Chào mừng trở lại', confirmLabel: 'Bắt đầu sử dụng', ...options, message, confirmation: false });
 }
 export function settleDialog(accepted) {
   const current = activeDialog.value;

@@ -80,6 +80,62 @@ async function resolveUrl(keyOrUrl) {
     }), { expiresIn: PRESIGN_EXPIRY_SECONDS });
 }
 
+function contentDisposition(filename) {
+    const clean = String(filename || 'text2speech.mp3').replace(/[\r\n\0\\/"']/g, '').trim() || 'text2speech.mp3';
+    const ascii = clean.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ._-]/g, '_').replace(/\s+/g, ' ').trim() || 'text2speech.mp3';
+    const encoded = encodeURIComponent(clean).replace(/[!'()*]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+    return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
+async function resolveDownloadUrl(keyOrUrl, filename) {
+    if (!isR2Enabled() || !isStorageKey(keyOrUrl)) {
+        return resolveUrl(keyOrUrl);
+    }
+    const { GetObjectCommand } = require('@aws-sdk/client-s3');
+    const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+    return getSignedUrl(_getClient(), new GetObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: keyOrUrl,
+        ResponseContentDisposition: contentDisposition(filename),
+    }), { expiresIn: Math.min(PRESIGN_EXPIRY_SECONDS, 300) });
+}
+
+async function deleteGeneratedArtifact(value) {
+    const path = require('path');
+    const safeName = /^(?!book-[a-f0-9]{24}-[a-f0-9]{64}\.wav$)[a-zA-Z0-9][a-zA-Z0-9._-]{0,160}\.(?:mp3|wav|srt)$/;
+    if (isStorageKey(value)) {
+        if (!value.startsWith('generated/')) return;
+        const name = value.slice('generated/'.length);
+        if (!safeName.test(name)) return;
+        if (isR2Enabled()) {
+            const { DeleteObjectCommand } = require('@aws-sdk/client-s3');
+            await _getClient().send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: value }));
+            return;
+        }
+        const directory = path.resolve(__dirname, '../../public/audio/generated');
+        const target = path.resolve(directory, name);
+        if (path.dirname(target) === directory) {
+            await fs.promises.unlink(target).catch((error) => { if (error.code !== 'ENOENT') throw error; });
+        }
+        return;
+    }
+    if (typeof value !== 'string' || !value.trim()) return;
+    let pathname;
+    if (value.startsWith('/public/audio/generated/')) {
+        pathname = value.split('?')[0];
+    } else {
+        try { pathname = new URL(value).pathname; } catch { return; }
+    }
+    if (!pathname.startsWith('/public/audio/generated/')) return;
+    const name = pathname.slice('/public/audio/generated/'.length);
+    if (!safeName.test(name)) return;
+    const directory = path.resolve(__dirname, '../../public/audio/generated');
+    const target = path.resolve(directory, name);
+    if (path.dirname(target) === directory) {
+        await fs.promises.unlink(target).catch((error) => { if (error.code !== 'ENOENT') throw error; });
+    }
+}
+
 async function deleteFile(key) {
     if (!isR2Enabled() || !/^generated\/book-[a-f0-9]{24}-[a-f0-9]{64}\.wav$/.test(key)) return;
     const { DeleteObjectCommand } = require('@aws-sdk/client-s3');
@@ -146,4 +202,4 @@ async function deletePendingStudioFile(key) {
     const {DeleteObjectCommand}=require('@aws-sdk/client-s3');
     await _getClient().send(new DeleteObjectCommand({Bucket:R2_BUCKET,Key:key}));
 }
-module.exports = { isR2Enabled, isStorageKey, uploadBuffer, uploadFile, resolveUrl, deleteFile, deleteVoiceSample, deleteBookParts, deleteDiscardedBookAudio, deletePendingStudioFile };
+module.exports = { isR2Enabled, isStorageKey, uploadBuffer, uploadFile, resolveUrl, resolveDownloadUrl, deleteFile, deleteVoiceSample, deleteBookParts, deleteDiscardedBookAudio, deletePendingStudioFile, deleteGeneratedArtifact };

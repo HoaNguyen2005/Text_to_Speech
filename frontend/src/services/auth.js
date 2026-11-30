@@ -28,9 +28,9 @@ function welcomeUser(user, accountCreated) {
   if (welcomedInMemory === identity || saved(welcomeKey) === identity) return;
   welcomedInMemory = identity; save(welcomeKey, identity);
   const name = user.fullName || user.email || 'bạn';
-  showWelcome({ key: accountCreated ? 'Chúc mừng {0}! Tài khoản của bạn đã được tạo thành công. Hãy bắt đầu tạo nội dung đầu tiên cùng Text2Speech.'
-    : 'Xin chào {0}! Bạn đã đăng nhập thành công. Không gian sáng tạo của bạn đã sẵn sàng.', params: [name] }, {
-    title: accountCreated ? 'Đăng ký thành công!' : 'Chào mừng trở lại!',
+  showWelcome({ key: accountCreated ? 'Tài khoản của {0} đã sẵn sàng. Bạn có thể bắt đầu tạo bài giảng hoặc sách nói ngay bây giờ.'
+    : 'Xin chào {0}. Không gian làm việc của bạn đã sẵn sàng.', params: [name] }, {
+    title: accountCreated ? 'Đăng ký thành công' : 'Chào mừng trở lại',
   });
 }
 const redirectUri = () => new URL('/', window.location.origin).href;

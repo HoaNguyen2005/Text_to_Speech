@@ -652,7 +652,6 @@ onBeforeUnmount(() => {
 .voice-picker-header h2 {
   margin: 0;
   font: 600 18px/1.35 var(--font-ui);
-  letter-spacing: -0.01em;
 }
 .voice-picker-dialog .voice-picker-close {
   width: 34px;
@@ -685,7 +684,7 @@ onBeforeUnmount(() => {
 .voice-filter-label {
   margin: 0;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 .voice-filter-pills {
@@ -975,7 +974,7 @@ onBeforeUnmount(() => {
 }
 .voice-row-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1007,7 +1006,7 @@ onBeforeUnmount(() => {
 
 .voice-locked-pill {
   padding: 2px 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.3;
   flex-shrink: 0;
 }
@@ -1195,7 +1194,7 @@ onBeforeUnmount(() => {
 }
 .voice-player-name {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
