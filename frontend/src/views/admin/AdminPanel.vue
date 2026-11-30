@@ -174,7 +174,7 @@ async function toggleProviderLock(provider) {
 </script>
 
 <template>
-  <StudioBanner :title="$t('Quản lý rõ ràng. Vận hành liền mạch.')" icon="shield" :eyebrow="$t('TRUNG TÂM QUẢN TRỊ')" :description="$t('Theo dõi tài khoản, phân quyền truy cập và xây dựng thư viện giọng đọc cho không gian Text2Speech.')">
+  <StudioBanner :title="$t('Tổng quan quản trị')" icon="shield" :eyebrow="$t('Quản trị viên')" :description="$t('Theo dõi tài khoản, phân quyền truy cập và xây dựng thư viện giọng đọc cho không gian Text2Speech.')">
     <button type="button" class="btn" :disabled="loading || !!busy" @click="reload"><UiIcon name="refresh" />{{ $t("Làm mới dữ liệu") }}</button>
   </StudioBanner>
   <button v-if="errorMessage && !loading" type="button" class="btn small" @click="reload"><UiIcon name="refresh" />{{ $t('Thử lại') }}</button>

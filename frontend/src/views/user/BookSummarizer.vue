@@ -363,8 +363,8 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
 </script>
 
 <template>
-  <StudioBanner :title="$t(workspace ? 'Hoàn thiện bản tóm tắt.' : 'Tri thức, theo nhịp của bạn.')" icon="book" :eyebrow="$t('SÁCH NÓI AI')" :description="$t(workspace ? 'Theo dõi tiến độ, duyệt nội dung và nghe thử trước khi tạo âm thanh.' : 'Biến ý chính từ tài liệu thành trải nghiệm nghe. Chọn giọng đọc và khoảng thời gian phù hợp với bạn.')">
-    <span v-if="!workspace" class="banner-chip"><UiIcon name="clock" />{{ $t("Tùy chọn 1–{0} phút",[limits.bookMinutes]) }}</span><span v-if="!workspace" class="banner-chip"><UiIcon name="spark" />{{ $t("Tóm tắt bằng AI") }}</span>
+  <StudioBanner :title="$t(workspace ? 'Hoàn thiện bản tóm tắt' : 'Tạo sách nói từ tài liệu')" icon="book" :eyebrow="$t('Sách nói AI')" :description="$t(workspace ? 'Theo dõi tiến độ, duyệt nội dung và nghe thử trước khi tạo âm thanh.' : 'Biến ý chính từ tài liệu thành trải nghiệm nghe. Chọn giọng đọc và khoảng thời gian phù hợp với bạn.')">
+    <span v-if="!workspace" class="banner-chip"><UiIcon name="clock" />{{ $t("Tùy chọn 1–{0} phút",[limits.bookMinutes]) }}</span><span v-if="!workspace" class="banner-chip"><UiIcon name="book" />{{ $t("Tóm tắt bằng AI") }}</span>
   </StudioBanner>
   <div class="studio-grid">
     <div class="studio-stack">

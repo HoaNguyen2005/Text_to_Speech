@@ -235,17 +235,15 @@ onBeforeUnmount(() => {
   >
     <span class="voice-avatar" :class="chosenTier !== 'free' ? `avatar-tier-${chosenTier}` : ''">
       <UiIcon name="wave" />
-      <span v-if="chosenTier !== 'free'" class="avatar-tier-spark" aria-hidden="true">✦</span>
     </span>
     <span class="voice-trigger-body">
       <span class="voice-trigger-main">
         <span class="voice-trigger-name" :class="chosenTier !== 'free' ? `tier-text-${chosenTier}` : ''" :title="chosen?.name">
           {{ loading ? $t('Đang tải danh sách giọng…') : chosen?.name || $t(manage ? 'Mở thư viện giọng' : 'Chọn giọng đọc') }}
         </span>
-        <span v-if="chosen && chosenTier !== 'free'" class="voice-trigger-spark" :class="`is-${chosenTier}`" aria-hidden="true">✦</span>
       </span>
       <small v-if="chosen && !loading" class="voice-trigger-sub">
-        <span>{{ chosen.gender === 'female' ? '♀' : '♂' }} {{ $t(chosen.gender === 'female' ? 'Nữ' : 'Nam') }}</span>
+        <span>{{ $t(chosen.gender === 'female' ? 'Nữ' : 'Nam') }}</span>
         <span aria-hidden="true">·</span>
         <span class="voice-trigger-tier" :class="chosenTier">{{ ({ free: 'Free', gold: 'Gold', diamond: 'Diamond' })[chosenTier] }}</span>
       </small>
@@ -277,10 +275,10 @@ onBeforeUnmount(() => {
             <h3 class="voice-filter-label">{{ $t('Giới tính') }}</h3>
             <div class="voice-filter-pills" role="group" :aria-label="$t('Giới tính')">
               <button type="button" class="voice-filter-pill" :class="{ active: gender === 'male' }" :aria-pressed="gender === 'male'" @click="toggleGender('male')">
-                <span aria-hidden="true">♂</span>{{ $t('Nam') }}
+                {{ $t('Nam') }}
               </button>
               <button type="button" class="voice-filter-pill" :class="{ active: gender === 'female' }" :aria-pressed="gender === 'female'" @click="toggleGender('female')">
-                <span aria-hidden="true">♀</span>{{ $t('Nữ') }}
+                {{ $t('Nữ') }}
               </button>
               <button type="button" class="voice-filter-pill" :class="{ active: gender === 'all' }" :aria-pressed="gender === 'all'" @click="gender = 'all'">
                 {{ $t('Tất cả giới tính') }}
@@ -339,12 +337,11 @@ onBeforeUnmount(() => {
             <span class="voice-count-hint">{{ $t('Bấm vào dòng để nghe thử') }}</span>
           </div>
 
-          <div class="voice-picker-list">
+          <div class="voice-picker-list" role="list">
             <div
               v-for="(voice, index) in filtered"
               :key="keyOf(voice)"
-              role="button"
-              tabindex="0"
+              role="listitem"
               class="voice-row"
               :class="[
                 {
@@ -356,34 +353,37 @@ onBeforeUnmount(() => {
                 tierOf(voice) !== 'free' ? `row-tier-${tierOf(voice)}` : ''
               ]"
               :style="{ '--voice-enter-delay': Math.min(index, 8) * 24 + 'ms' }"
-              :aria-label="$t('Nghe mẫu {0}', [voice.name])"
               @click="play(voice)"
-              @keydown.enter.self.prevent="play(voice)"
-              @keydown.space.self.prevent="play(voice)"
             >
-              <span class="voice-avatar voice-row-avatar" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
-                <span class="voice-avatar-initials">{{ initials(voice.name) }}</span>
-                <span class="voice-avatar-play">
-                  <span v-if="preparing === keyOf(voice)" class="spinner" />
-                  <UiIcon v-else :name="playing === keyOf(voice) ? 'pause' : 'play'" />
+              <button
+                type="button"
+                class="voice-preview-btn"
+                :aria-label="$t('Nghe mẫu {0}', [voice.name])"
+                @click.stop="play(voice)"
+              >
+                <span class="voice-avatar voice-row-avatar" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
+                  <span class="voice-avatar-initials">{{ initials(voice.name) }}</span>
+                  <span class="voice-avatar-play">
+                    <span v-if="preparing === keyOf(voice)" class="spinner" />
+                    <UiIcon v-else :name="playing === keyOf(voice) ? 'pause' : 'play'" />
+                  </span>
                 </span>
-                <span v-if="tierOf(voice) !== 'free'" class="avatar-tier-spark">✦</span>
-              </span>
 
-              <div class="voice-row-info">
-                <div class="voice-row-titleline">
-                  <span class="voice-name-frame" :class="tierOf(voice) !== 'free' ? `is-${tierOf(voice)}` : ''">
-                    <strong class="voice-row-name" :class="tierOf(voice) !== 'free' ? `tier-text-${tierOf(voice)}` : ''" :title="voice.name">
-                      {{ voice.name }}
-                    </strong>
+                <span class="voice-row-info">
+                  <span class="voice-row-titleline">
+                    <span class="voice-name-frame" :class="tierOf(voice) !== 'free' ? `is-${tierOf(voice)}` : ''">
+                      <strong class="voice-row-name" :class="tierOf(voice) !== 'free' ? `tier-text-${tierOf(voice)}` : ''" :title="voice.name">
+                        {{ voice.name }}
+                      </strong>
+                    </span>
+                    <span v-if="!manage && keyOf(voice) === modelValue" class="voice-selected-mark" :title="$t('Đã chọn')">
+                      <UiIcon name="check" />
+                    </span>
+                    <span v-if="admin && voice.is_active === false" class="pill amber voice-locked-pill">{{ $t('Đã khóa') }}</span>
                   </span>
-                  <span v-if="!manage && keyOf(voice) === modelValue" class="voice-selected-mark" :title="$t('Đã chọn')">
-                    <UiIcon name="check" />
-                  </span>
-                  <span v-if="admin && voice.is_active === false" class="pill amber voice-locked-pill">{{ $t('Đã khóa') }}</span>
-                </div>
-                <p class="voice-row-desc" :title="voice.description">{{ voice.description || $t('Nghe mẫu để chọn giọng phù hợp.') }}</p>
-              </div>
+                  <span class="voice-row-desc" :title="voice.description">{{ voice.description || $t('Nghe mẫu để chọn giọng phù hợp.') }}</span>
+                </span>
+              </button>
 
               <div class="voice-row-meta" :class="{ 'is-admin': admin }">
                 <span class="voice-lang-tag">
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
                   </svg>
                   <span>{{ $t(nationOf(voice).label) }}</span>
                 </span>
-                <span class="voice-gender-tag" :class="voice.gender === 'female' ? 'is-female' : 'is-male'">{{ voice.gender === 'female' ? '♀' : '♂' }} {{ $t(voice.gender === 'female' ? 'Nữ' : 'Nam') }}</span>
+                <span class="voice-gender-tag">{{ $t(voice.gender === 'female' ? 'Nữ' : 'Nam') }}</span>
                 <code v-if="admin && voice.voice_id" class="voice-code-tag" :title="voice.voice_id">{{ voice.voice_id }}</code>
               </div>
 
@@ -451,13 +451,16 @@ onBeforeUnmount(() => {
                   v-if="!manage"
                   type="button"
                   class="btn small voice-use-btn"
-                  :class="{ 'is-selected': keyOf(voice) === modelValue, 'is-upgrade': voice.usable === false }"
+                  :class="[
+                    { 'is-selected': keyOf(voice) === modelValue, 'is-upgrade': voice.usable === false },
+                    voice.usable === false ? `upgrade-${tierOf(voice)}` : ''
+                  ]"
                   :disabled="disabled"
                   :title="voice.usable === false ? $t('Nâng cấp để dùng giọng này') : undefined"
                   @click.stop="choose(voice)"
                 >
-                  <UiIcon name="wave" />
-                  <span>{{ $t('Chọn') }}</span>
+                  <UiIcon :name="keyOf(voice) === modelValue ? 'check' : 'wave'" />
+                  <span>{{ voice.usable === false ? $t('Nâng cấp · {0}', [tierLabels[tierOf(voice)]]) : $t(keyOf(voice) === modelValue ? 'Đã chọn' : 'Chọn') }}</span>
                 </button>
                 <div v-if="voice.can_edit" class="voice-row-manage">
                   <button type="button" class="btn small voice-manage-btn" :disabled="disabled" @click.stop="edit(voice)">
@@ -522,10 +525,10 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 64px;
-  padding: 11px 14px;
-  border: 1.5px solid var(--input-border);
-  border-radius: 14px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
   background: var(--input-bg);
   color: var(--ink);
   text-align: left;
@@ -539,29 +542,17 @@ onBeforeUnmount(() => {
   background: var(--input-bg-hover);
 }
 .voice-picker-trigger.tier-trigger-gold {
-  border: 1.5px solid transparent;
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-image: linear-gradient(135deg, var(--gold-surface), var(--input-bg)), linear-gradient(120deg, #b45309, #fde047, #f59e0b, #fef08a);
-  box-shadow: var(--input-shadow), 0 0 12px -2px var(--gold-glow);
+  border-color: var(--gold-border);
+  background: var(--gold-surface);
 }
 .voice-picker-trigger.tier-trigger-diamond {
-  border: 1.5px solid transparent;
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
-  background-image: linear-gradient(135deg, var(--diamond-surface), var(--input-bg)), linear-gradient(120deg, #0284c7, #a5f3fc, #7c3aed, #38bdf8);
-  box-shadow: var(--input-shadow), 0 0 12px -2px var(--diamond-glow);
+  border-color: var(--diamond-border);
+  background: var(--diamond-surface);
 }
 .voice-picker-trigger:focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
-}
-.voice-picker-trigger.tier-trigger-gold:focus-visible {
-  box-shadow: 0 0 0 3px var(--focus-ring), 0 4px 14px var(--gold-glow);
-}
-.voice-picker-trigger.tier-trigger-diamond:focus-visible {
-  box-shadow: 0 0 0 3px var(--focus-ring), 0 4px 14px var(--diamond-glow);
 }
 .voice-trigger-body {
   flex: 1;
@@ -576,31 +567,23 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .voice-trigger-name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14px;
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.voice-trigger-spark {
-  font-size: 11px;
-  line-height: 1;
-  flex-shrink: 0;
-  animation: tier-twinkle 2.1s ease-in-out infinite;
-}
-.voice-trigger-spark.is-gold { color: var(--gold-ink); }
-.voice-trigger-spark.is-diamond { color: var(--diamond-ink); }
 .voice-trigger-sub {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
   color: var(--muted);
 }
 .voice-trigger-tier {
-  font-weight: 700;
+  font-weight: 600;
 }
 .voice-trigger-tier.gold { color: var(--gold-ink); }
 .voice-trigger-tier.diamond { color: var(--diamond-ink); }
@@ -614,8 +597,8 @@ onBeforeUnmount(() => {
   place-items: center;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 600;
 }
 .voice-picker-trigger > .ui-icon {
   width: 17px;
@@ -627,7 +610,7 @@ onBeforeUnmount(() => {
 }
 
 .voice-picker-surface {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-ui);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -640,7 +623,7 @@ onBeforeUnmount(() => {
   width: min(1160px, calc(100vw - 36px));
   max-height: calc(100dvh - 36px);
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: 16px;
   margin: auto;
   box-shadow: var(--shadow-float);
 }
@@ -648,12 +631,12 @@ onBeforeUnmount(() => {
   display: none;
 }
 .voice-picker-dialog::backdrop {
-  background: rgb(9 26 27 / 48%);
-  backdrop-filter: blur(5px);
+  background: rgb(20 19 18 / 48%);
+  backdrop-filter: blur(4px);
 }
 .voice-picker-inline {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
 }
@@ -668,8 +651,8 @@ onBeforeUnmount(() => {
 }
 .voice-picker-header h2 {
   margin: 0;
-  font: 700 18px/1.35 'Inter', sans-serif;
-  letter-spacing: -.3px;
+  font: 600 18px/1.35 var(--font-ui);
+  letter-spacing: -0.01em;
 }
 .voice-picker-dialog .voice-picker-close {
   width: 34px;
@@ -717,15 +700,15 @@ onBeforeUnmount(() => {
   width: 100%;
   gap: 6px;
   min-height: 34px;
-  padding: 6px 11px;
+  padding: 6px 12px;
   white-space: nowrap;
-  border: 1.5px solid var(--btn-border);
-  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  border-radius: 8px;
   background: var(--btn-bg);
   color: var(--ink);
-  font: 600 12px/1.2 'Inter', sans-serif;
+  font: 500 12px/1.2 var(--font-ui);
   cursor: pointer;
-  transition: border-color .15s, background-color .15s, box-shadow .15s, color .15s;
+  transition: border-color .15s, background-color .15s, color .15s;
 }
 .voice-filter-pill:hover {
   border-color: var(--btn-border-hover);
@@ -769,7 +752,7 @@ onBeforeUnmount(() => {
   padding: 4px;
   background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 10px;
   min-width: 0;
 }
 .voice-picker-tabs button {
@@ -777,13 +760,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 34px;
+  min-height: 32px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font: 600 12px/1.3 'Inter', sans-serif;
+  font: 500 12px/1.3 var(--font-ui);
   cursor: pointer;
   transition: background-color .15s, color .15s;
 }
@@ -796,15 +779,17 @@ onBeforeUnmount(() => {
 .voice-picker-tabs button.active {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 6px rgb(10 30 25 / 8%);
+  font-weight: 600;
+  box-shadow: var(--shadow);
 }
 .voice-tab-count {
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   background: var(--canvas);
-  border-radius: 10px;
-  min-width: 18px;
+  border-radius: 6px;
+  min-width: 20px;
   padding: 2px 5px;
   box-sizing: border-box;
 }
@@ -824,7 +809,7 @@ onBeforeUnmount(() => {
 .voice-picker-search .input {
   min-height: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: 8px;
   font-size: 13px;
 }
 .voice-picker-search > .ui-icon {
@@ -833,7 +818,7 @@ onBeforeUnmount(() => {
   height: 15px;
 }
 .voice-picker-add {
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 8px 14px;
   white-space: nowrap;
 }
@@ -850,10 +835,12 @@ onBeforeUnmount(() => {
 }
 .voice-picker-count strong {
   color: var(--ink);
-  font-weight: 650;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .voice-count-hint {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .voice-picker-list {
@@ -874,17 +861,36 @@ onBeforeUnmount(() => {
 }
 .voice-row {
   display: grid;
-  grid-template-columns: 40px minmax(150px, 1fr) auto auto;
+  grid-template-columns: minmax(190px, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--surface);
   cursor: pointer;
-  transition: background-color .14s, border-color .14s, box-shadow .14s;
+  transition: background-color .14s, border-color .14s;
   animation: voice-card-enter .24s ease-out backwards;
   animation-delay: var(--voice-enter-delay, 0ms);
+}
+.voice-preview-btn {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.voice-preview-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 .voice-row:hover,
 .voice-row:focus-visible {
@@ -1025,16 +1031,14 @@ onBeforeUnmount(() => {
   width: 100%;
   box-sizing: border-box;
   padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.voice-lang-tag {
+  border-radius: 6px;
   background: var(--surface-raised);
   border: 1px solid var(--line);
   color: var(--text-body);
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 .voice-flag-svg {
   display: block;
@@ -1044,31 +1048,16 @@ onBeforeUnmount(() => {
   overflow: hidden;
   flex-shrink: 0;
 }
-.voice-gender-tag {
-  background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
-  color: var(--text-body);
-  font-weight: 600;
-}
-.voice-gender-tag.is-male {
-  background: rgb(59 130 246 / 8%);
-  border-color: rgb(59 130 246 / 32%);
-  color: var(--ink);
-}
-.voice-gender-tag.is-female {
-  background: rgb(236 72 153 / 8%);
-  border-color: rgb(236 72 153 / 32%);
-  color: var(--ink);
-}
 .voice-code-tag {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   text-align: center;
-  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--surface-raised);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -1086,38 +1075,45 @@ onBeforeUnmount(() => {
 }
 .voice-use-btn {
   min-height: 32px;
+  min-width: 92px;
   padding: 5px 12px;
-  border-radius: 999px;
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--canvas);
+  border-radius: 8px;
+  border-color: var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink);
   font-size: 12px;
-  font-weight: 650;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateX(4px);
-  transition: opacity .14s, transform .14s, background-color .14s;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .btn.voice-use-btn:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--btn-bg-hover);
+  border-color: var(--btn-border-hover);
+  color: var(--ink);
+}
+.voice-use-btn.is-selected {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+}
+.btn.voice-use-btn.is-selected:is(:hover, :focus-visible):not(:disabled) {
   background: var(--action-hover);
   border-color: var(--action-hover);
   color: var(--on-action);
 }
-.voice-use-btn.is-upgrade {
+.voice-use-btn.is-upgrade.upgrade-gold {
   background: var(--gold-bg);
   border-color: var(--gold-border);
   color: var(--gold-ink);
 }
+.voice-use-btn.is-upgrade.upgrade-diamond {
+  background: var(--diamond-bg);
+  border-color: var(--diamond-border);
+  color: var(--diamond-ink);
+}
 .voice-use-btn > .ui-icon {
   width: 14px;
   height: 14px;
-}
-.voice-row:hover .voice-use-btn,
-.voice-row:focus-within .voice-use-btn,
-.voice-row.playing .voice-use-btn {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
 }
 .voice-row-manage {
   display: inline-flex;
@@ -1206,6 +1202,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .voice-player-time {
+  font-family: var(--font-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -1240,13 +1237,14 @@ onBeforeUnmount(() => {
     transform: none;
   }
 }
-@container (max-width: 720px) {
+@container (max-width: 780px) {
   .voice-row.is-admin {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
   }
   .voice-row.is-admin .voice-row-meta.is-admin {
-    grid-column: 2 / 4;
+    grid-column: 1 / -1;
+    padding-left: 52px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -1288,12 +1286,13 @@ onBeforeUnmount(() => {
     justify-content: center;
   }
   .voice-row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
   }
   .voice-row-meta,
   .voice-row-meta.is-admin {
-    grid-column: 2 / 4;
+    grid-column: 1 / -1;
+    padding-left: 52px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;

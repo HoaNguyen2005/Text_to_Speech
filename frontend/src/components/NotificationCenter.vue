@@ -8,7 +8,7 @@ const displayedDialog = ref(null);
 const actionBusy = ref(new Set());
 const visibleNotifications = computed(() => notifications.value.slice(0, 5));
 const titleFor = kind => ({ success: 'Thành công', error: 'Có lỗi xảy ra', warning: 'Cần lưu ý', info: 'Thông báo' }[kind] || 'Thông báo');
-const iconFor = kind => ({ success: 'check', error: 'close', warning: 'shield', info: 'spark' }[kind] || 'spark');
+const iconFor = kind => ({ success: 'check', error: 'close', warning: 'shield', info: 'wave' }[kind] || 'wave');
 let previousOverflow;
 watch(activeDialog, async value => {
   // Keep the last content painted while the native dialog runs its exit transition.
@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
 
     <dialog ref="dialogElement" class="notification-dialog" aria-labelledby="popup-title" aria-describedby="popup-message" @cancel.prevent="settleDialog(false)" @click="event => { if (event.target === dialogElement) settleDialog(false); }">
       <div v-if="displayedDialog" class="popup-content" :class="displayedDialog.kind" :inert="!activeDialog">
-        <header class="popup-brand"><span><img class="popup-logo" src="/favicon.svg" alt="" width="24" height="24" />Text2Speech<span class="popup-dot">.</span></span><button class="notification-close" type="button" :aria-label="$t('Đóng thông báo')" @click="settleDialog(false)"><UiIcon name="close" /></button></header>
+        <header class="popup-brand"><span><img class="popup-logo" src="/favicon.svg" alt="" width="24" height="24" />Text2Speech</span><button class="notification-close" type="button" :aria-label="$t('Đóng thông báo')" @click="settleDialog(false)"><UiIcon name="close" /></button></header>
         <span class="popup-symbol"><UiIcon :name="iconFor(displayedDialog.kind)" /></span>
         <h2 id="popup-title">{{ $t(displayedDialog.title) }}</h2>
         <p id="popup-message">{{ $t(displayedDialog.message) }}</p>
@@ -73,7 +73,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.notification-stack, .notification-dialog { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+.notification-stack, .notification-dialog { font-family: var(--font-ui); }
 .notification-stack { position: fixed; z-index: 1500; top: 24px; right: 24px; display: flex; flex-direction: column; gap: 12px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto; padding: 4px; pointer-events: none; }
 .notification-stack > * { pointer-events: auto; }
 .notification-stack:empty { display: none; }
@@ -93,16 +93,15 @@ onBeforeUnmount(() => {
 .notification-close { flex-shrink: 0; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 5px; }
 .notification-close:hover { background: var(--surface-raised); color: var(--ink); }
 .notification-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.notification-dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); overflow-y: auto; }
-.notification-dialog::backdrop { background: rgb(9 26 27 / 55%); backdrop-filter: blur(5px); }
-.popup-content { padding: 24px 30px 30px; }
-.popup-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
-.popup-brand > span { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; }
+.notification-dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); overflow-y: auto; }
+.notification-dialog::backdrop { background: rgb(20 19 18 / 50%); backdrop-filter: blur(5px); }
+.popup-content { padding: 24px 28px 28px; }
+.popup-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.popup-brand > span { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 .popup-logo { display: block; width: 24px; height: 24px; flex-shrink: 0; }
-.popup-dot { color: var(--accent); margin-left: -6px; }
-.popup-symbol { width: 56px; height: 56px; border-radius: 17px; margin-bottom: 20px; }
-.popup-symbol .ui-icon { width: 27px; height: 27px; }
-.popup-content h2 { margin: 0; font-size: 25px; line-height: 1.35; letter-spacing: -.6px; }
+.popup-symbol { width: 48px; height: 48px; border-radius: 12px; margin-bottom: 16px; }
+.popup-symbol .ui-icon { width: 24px; height: 24px; }
+.popup-content h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
 .popup-content > p { margin: 14px 0 0; color: var(--text-body); font-size: 14px; line-height: 1.85; overflow-wrap: anywhere; white-space: pre-line; }
 .popup-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
 .popup-actions .btn { min-height: 42px; }

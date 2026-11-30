@@ -1,6 +1,5 @@
 <script setup>
 import { ref } from 'vue';
-import UiIcon from './UiIcon.vue';
 import StudioAtmosphere from './StudioAtmosphere.vue';
 import { useSceneMotion } from '@/composables/useSceneMotion';
 import ThemeToggle from '@/components/ThemeToggle.vue';
@@ -19,7 +18,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
     <header class="welcome-header">
       <div class="welcome-brand" aria-label="Text2Speech">
         <img class="brand-symbol" src="/favicon.svg" alt="" width="38" height="38" />
-        <span>Text2Speech<span class="brand-period">.</span></span>
+        <span>Text2Speech</span>
       </div>
       <div class="welcome-header-actions"><span class="header-caption">{{ $t("Bài giảng & sách nói AI") }}</span><LocaleSelector /><ThemeToggle /></div>
     </header>
@@ -27,13 +26,11 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
     <main class="welcome-main">
       <section class="welcome-story" aria-labelledby="welcome-title">
         <div class="story-intro">
-          <p class="story-eyebrow"><span aria-hidden="true"></span> {{ $t("TỪ VĂN BẢN ĐẾN GIỌNG NÓI") }}</p>
-          <h1 id="welcome-title">{{ $t("Để nội dung của bạn") }}<br /><span>{{ $t("cất thành lời.") }}</span></h1>
+          <p class="story-eyebrow"><span aria-hidden="true"></span> {{ $t("Từ văn bản đến giọng nói") }}</p>
+          <h1 id="welcome-title">{{ $t("Để nội dung của bạn") }}<br /><span>{{ $t("cất thành lời") }}</span></h1>
           <p class="story-description">{{ $t("Biến văn bản thành bài giảng và sách nói với giọng đọc tiếng Việt. Sáng tạo, lắng nghe và lưu lại trong một không gian.") }}</p>
         </div>
         <div class="sound-illustration" aria-hidden="true">
-          <span class="studio-float studio-float-book"><UiIcon name="book" /></span>
-          <span class="studio-float studio-float-headphones"><UiIcon name="headphones" /></span>
           <div class="sound-heading">
             <span class="sound-label">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -80,7 +77,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
             <path d="M4 13v-1a8 8 0 0 1 16 0v1" /><rect x="3" y="12" width="4" height="8" rx="2" /><rect x="17" y="12" width="4" height="8" rx="2" />
           </svg>
         </div>
-        <p class="account-eyebrow">{{ $t("KHÔNG GIAN CỦA BẠN") }}</p>
+        <p class="account-eyebrow">{{ $t("Không gian của bạn") }}</p>
         <h2 id="account-title">{{ $t("Bắt đầu sáng tạo") }}</h2>
         <p class="account-description">{{ $t("Đăng nhập để tạo bài giảng, khám phá giọng đọc và tiếp tục những nội dung của bạn.") }}</p>
         <div v-if="authLoading" class="account-status" role="status">
@@ -103,7 +100,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
           </svg>
-          <span>{{ $t("Một tài khoản cho mọi nội dung của bạn.") }}</span>
+          <span>{{ $t("Một tài khoản cho mọi nội dung của bạn") }}</span>
         </p>
       </section>
     </main>
@@ -131,22 +128,21 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 }
 .welcome-header, .welcome-main, .welcome-footer { width: 100%; max-width: 1120px; margin: 0 auto; }
 .welcome-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 30px 0; }
-.welcome-brand { display: inline-flex; align-items: center; gap: 11px; font-size: 21px; font-weight: 800; letter-spacing: -0.7px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 .brand-symbol { display: block; width: 38px; height: 38px; flex-shrink: 0; }
-.brand-period { color: var(--welcome-accent); }
 .header-caption { color: var(--welcome-muted); font-size: 13px; }
 .welcome-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); align-items: center; gap: 80px; padding: 44px 0 64px; }
 .welcome-story { min-width: 0; }
-.story-eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 22px; color: var(--text-body); font-size: 11px; font-weight: 700; letter-spacing: 1.8px; }
+.story-eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; color: var(--text-body); font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
 .story-eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: var(--welcome-accent); }
-#welcome-title { margin: 0; font-size: clamp(38px, 4.6vw, 64px); font-weight: 780; line-height: 1.12; letter-spacing: -.045em; }
+#welcome-title { margin: 0; font-size: clamp(38px, 4.6vw, 60px); font-weight: 600; line-height: 1.16; letter-spacing: -0.025em; }
 #welcome-title > span { color: var(--welcome-accent); }
 .story-description { max-width: 480px; margin: 24px 0 0; color: var(--text-body); font-size: 16px; line-height: 1.85; }
-.sound-illustration { margin-top: 28px; padding: 24px; border: 1px solid var(--hero-line); border-radius: 18px; background: radial-gradient(ellipse at top right, var(--hero-line), transparent 75%), var(--hero-bg); box-shadow: var(--shadow-float); }
+.sound-illustration { margin-top: 28px; padding: 24px; border: 1px solid var(--hero-line); border-radius: 16px; background: var(--hero-bg); box-shadow: var(--shadow-float); }
 .sound-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sound-label { display: inline-flex; align-items: center; gap: 8px; color: var(--hero-ink); font-size: 12px; font-weight: 600; }
 .sound-label svg { width: 17px; height: 17px; }
-.sound-badge { padding: 5px 8px; border: 1px solid var(--wave-faint); border-radius: 999px; color: var(--hero-accent); font-size: 11px; white-space: nowrap; }
+.sound-badge { padding: 4px 10px; border: 1px solid var(--wave-faint); border-radius: 6px; color: var(--hero-accent); font-size: 11px; white-space: nowrap; }
 .sound-wave { display: flex; align-items: center; justify-content: space-between; gap: 5px; height: 72px; margin: 24px 0 20px; }
 .sound-wave > span { width: 5px; max-height: 100%; border-radius: 10px; background: var(--wave-faint); }
 .sound-wave > span:nth-child(n+8):nth-child(-n+29) { background: var(--wave-mid); }
@@ -160,20 +156,20 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 .welcome-features strong, .welcome-features small { display: block; }
 .welcome-features strong { font-size: 13px; font-weight: 600; line-height: 1.5; }
 .welcome-features small { margin-top: 3px; font-size: 11px; color: var(--welcome-muted); line-height: 1.6; }
-.welcome-account { width: 100%; padding: 36px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-float); }
-.account-symbol { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 24px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--accent-soft); color: var(--welcome-accent); }
-.account-symbol svg { width: 25px; height: 25px; }
-.account-eyebrow { margin: 0 0 9px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 1.6px; }
-#account-title { margin: 0; font-size: 28px; line-height: 1.35; font-weight: 700; letter-spacing: -1px; }
+.welcome-account { width: 100%; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-float); }
+.account-symbol { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 20px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--welcome-accent); }
+.account-symbol svg { width: 22px; height: 22px; }
+.account-eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
+#account-title { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; }
 .account-description { margin: 14px 0 0; color: var(--welcome-muted); font-size: 14px; line-height: 1.8; }
-.account-actions { margin-top: 30px; }
-.account-button { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 49px; padding: 13px 18px; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s, translate .2s ease-out; }
+.account-actions { margin-top: 28px; }
+.account-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; padding: 12px 16px; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color .16s, border-color .16s, color .16s, transform .14s; }
 .account-button-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
 .account-button-primary svg { width: 18px; height: 18px; }
 .account-button-secondary { border: 1px solid var(--line-strong); background: var(--surface); color: var(--welcome-ink); }
 @media (hover: hover) {
-  .account-button-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); box-shadow: 0 6px 18px var(--action-glow); }
-  .account-button-secondary:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: var(--shadow); }
+  .account-button-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
+  .account-button-secondary:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .account-button:hover:not(:disabled) { translate: 0 -2px; }

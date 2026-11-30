@@ -260,7 +260,7 @@ const handleFileUpload = (event) => {
 
 
 <template>
-  <StudioBanner :title="$t('Từ trang viết, thành lời nói.')" :eyebrow="$t('STUDIO ÂM THANH')" :description="$t('Chuyển văn bản thành giọng nói. Nhập nội dung, chọn giọng đọc và nghe kết quả.')">
+  <StudioBanner :title="$t('Tạo giọng nói')" :eyebrow="$t('Phòng thu bài giảng')" :description="$t('Chuyển văn bản thành giọng nói. Nhập nội dung, chọn giọng đọc và nghe kết quả.')">
     <span class="banner-chip"><UiIcon name="document" />{{ $t("Văn bản · Word · PDF") }}</span><span class="banner-chip"><UiIcon name="mic" />{{ $t("Giọng đọc tiếng Việt") }}</span>
   </StudioBanner>
   <div class="studio-grid">

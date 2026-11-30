@@ -32,7 +32,7 @@ watchEffect(onCleanup => {
     reset();
   });
 });
-const particleColors = ['#ffffff', '#b7e9ff', '#d1c0ff'];
+const particleColors = ['#f5efe6', '#e0b884', '#e07a68'];
 let motionQuery, sizeQuery;
 function updatePreferences() {
   reduced.value = motionQuery.matches;

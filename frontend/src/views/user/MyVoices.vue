@@ -27,7 +27,7 @@ async function load() {
 onMounted(load);
 </script>
 <template>
-  <StudioBanner :title="$t('Giọng của bạn')" icon="mic" :eyebrow="$t('THƯ VIỆN GIỌNG ĐỌC')" :description="$t('Thêm bản ghi âm, nghe mẫu và chỉnh sửa giọng riêng của bạn.')" />
+  <StudioBanner :title="$t('Giọng của bạn')" icon="mic" :eyebrow="$t('Thư viện giọng đọc')" :description="$t('Thêm bản ghi âm, nghe mẫu và chỉnh sửa giọng riêng của bạn.')" />
   <section class="panel">
     <AccountUsage scope="voices" />
     <div class="panel-heading">

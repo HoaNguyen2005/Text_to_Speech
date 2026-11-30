@@ -4,8 +4,8 @@ import FloatingLines from './vue-bits/FloatingLines.vue';
 defineProps({ paused: Boolean, dark: Boolean, compact: Boolean });
 defineEmits(['ready', 'unavailable']);
 const desktop = [4, 6, 4], mobile = [2, 3, 2], distances = [6, 5, 6];
-const lightPalette = ['#6032ba', '#29818a', '#8c6adc'];
-const darkPalette = ['#a78bfa', '#67e8f9', '#c4b5fd'];
+const lightPalette = ['#b43424', '#9a6b3b', '#c79a6b'];
+const darkPalette = ['#c85a48', '#b88754', '#7a6f64'];
 </script>
 
 <template>
@@ -18,6 +18,6 @@ const darkPalette = ['#a78bfa', '#67e8f9', '#c4b5fd'];
 </template>
 
 <style scoped>
-.studio-lines { opacity: .27; }
-.studio-lines-dark { opacity: .24; }
+.studio-lines { opacity: .16; }
+.studio-lines-dark { opacity: .18; }
 </style>
