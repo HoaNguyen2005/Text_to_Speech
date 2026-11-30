@@ -20,12 +20,12 @@ const fill = computed(() => `${(props.modelValue + 25) / 75 * 100}%`);
 .speech-rate { padding: 4px 0; min-width: 0; }
 .speech-rate-heading { display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:9px;font-size:13px; }
 .speech-rate-heading label { font-weight:600;color:var(--ink); }
-.speech-rate-heading output { color:var(--ink);font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums; }
-.speech-rate-heading button { margin-left:auto;font-size:12px; }
-.speech-rate input { display:block;appearance:none;width:100%;height:5px;border:0;border-radius:99px;margin:10px 0 12px;background:linear-gradient(to right,var(--ink) var(--range-fill),var(--line) var(--range-fill));cursor:pointer; }
-.speech-rate input::-webkit-slider-thumb { appearance:none;width:16px;height:16px;border:2px solid var(--surface);border-radius:50%;background:var(--ink);box-shadow:0 1px 4px #0003; }
-.speech-rate input::-moz-range-thumb { width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:var(--ink); }
-.speech-rate input:focus-visible { outline:2px solid var(--focus);outline-offset:6px; }
+.speech-rate-heading output { color:var(--accent);font-weight:750;font-variant-numeric:tabular-nums; }
+.speech-rate-heading button { margin-left:auto;font-size:11px; }
+.speech-rate input { display:block;appearance:none;width:100%;height:6px;border:0;border-radius:99px;margin:12px 0 15px;background:linear-gradient(to right,var(--accent) var(--range-fill),var(--line) var(--range-fill));cursor:pointer; }
+.speech-rate input::-webkit-slider-thumb { appearance:none;width:17px;height:17px;border:2px solid var(--surface);border-radius:50%;background:var(--accent);box-shadow:0 1px 5px #0003; }
+.speech-rate input::-moz-range-thumb { width:13px;height:13px;border:2px solid var(--surface);border-radius:50%;background:var(--accent); }
+.speech-rate input:focus-visible { outline:2px solid var(--accent);outline-offset:7px; }
 .speech-rate input:disabled { opacity:.5;cursor:default; }
 .speech-rate-labels { display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted); }
 .speech-rate-hint { margin:10px 0 0;font-size:11px;line-height:1.65;color:var(--muted); }

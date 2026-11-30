@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
 }
 .voice-picker-trigger:focus-visible {
   outline: none;
-  border-color: var(--ink);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .voice-trigger-body {
@@ -595,9 +595,8 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
-  background: var(--surface-raised);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 600;
 }
@@ -624,7 +623,7 @@ onBeforeUnmount(() => {
   width: min(1160px, calc(100vw - 36px));
   max-height: calc(100dvh - 36px);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 16px;
   margin: auto;
   box-shadow: var(--shadow-float);
 }
@@ -632,12 +631,12 @@ onBeforeUnmount(() => {
   display: none;
 }
 .voice-picker-dialog::backdrop {
-  background: rgb(17 17 17 / 48%);
+  background: rgb(20 19 18 / 48%);
   backdrop-filter: blur(4px);
 }
 .voice-picker-inline {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--surface);
 }
@@ -774,7 +773,7 @@ onBeforeUnmount(() => {
 .voice-picker-tabs button > .ui-icon {
   width: 14px;
   height: 14px;
-  color: var(--ink);
+  color: var(--accent);
   flex-shrink: 0;
 }
 .voice-picker-tabs button.active {
@@ -900,8 +899,8 @@ onBeforeUnmount(() => {
   outline: none;
 }
 .voice-row.selected {
-  background: var(--surface-raised);
-  border-color: var(--ink);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .voice-row.playing {
   background: var(--surface-raised);
@@ -998,8 +997,8 @@ onBeforeUnmount(() => {
   height: 18px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .voice-selected-mark > .ui-icon {
   width: 11px;

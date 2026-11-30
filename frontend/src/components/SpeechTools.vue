@@ -76,8 +76,8 @@ defineExpose({ready,hash,estimatedSeconds,ensurePlan});
 <style scoped>
 .speech-advanced { margin:16px 0; }
 .speech-advanced>summary { cursor:pointer;font-weight:600;font-size:12px;color:var(--muted);margin-bottom:14px; }
-.speech-tools { border:1px solid var(--line);background:var(--surface-raised);border-radius:10px;padding:16px 18px;margin:0; }
-.speech-tools.compact { border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:16px 0 0;margin:16px 0 0;min-width:0; }
+.speech-tools { border:1px solid var(--line);background:var(--surface-raised);border-radius:14px;padding:20px;margin:20px 0; }
+.speech-tools.compact { border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:20px 0 0;margin:20px 0 0;min-width:0; }
 .compact .speech-paragraph { grid-template-columns:minmax(0,1fr); }
 .compact .speech-dictionary>span { display:none; }
 .compact .speech-dictionary { grid-template-columns:minmax(0,1fr) auto; }
