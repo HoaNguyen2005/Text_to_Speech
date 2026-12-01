@@ -97,8 +97,9 @@ export async function refreshSession() {
   return session.value;
 }
 export function initializeAuth() {
-  if (keycloak.authenticated) return initialized ?? Promise.resolve();
+  if (keycloak.authenticated) return initialized ?? Promise.resolve(false);
   if (!initialized) initialized = (async () => {
+    let redirecting = false;
     authLoading.value = true;
     authError.value = '';
     clearLegacyStorage();
@@ -124,13 +125,20 @@ export function initializeAuth() {
         const logoutTheme = saved(logoutKey);
         target.hash = logoutTheme ? 'tts-signed-out' : 'tts-welcome';
         if (logoutTheme === 'light' || logoutTheme === 'dark') target.hash += `:${logoutTheme}`;
+        save(logoutKey, null);
+        redirecting = true;
         window.location.replace(target.href);
+        return true;
       }
       save(logoutKey, null);
+      return false;
     } catch (error) {
       session.value = null;
       authError.value ||= 'Không thể kết nối dịch vụ đăng nhập. Hãy kiểm tra kết nối và thử lại.';
-    } finally { authLoading.value = false; }
+      return false;
+    } finally {
+      if (!redirecting) authLoading.value = false;
+    }
   })().finally(() => { initialized = undefined; });
   return initialized;
 }
