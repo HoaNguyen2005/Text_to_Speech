@@ -59,7 +59,8 @@ onBeforeUnmount(()=>dialog.value?.close());
   </dialog></Teleport>
 </template>
 <style>
-.voice-editor-dialog{font-family:var(--font-ui);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:auto;box-shadow:var(--shadow-float)}
+.voice-editor-dialog{font-family:var(--font-ui);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;margin:auto;box-shadow:var(--shadow-float)}
 .voice-editor-dialog::backdrop{background:rgb(20 19 18 / 50%);backdrop-filter:blur(5px)}
-.voice-edit-form{padding:24px}.voice-edit-form header,.voice-edit-form footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.voice-edit-form h2{margin:0;font-size:20px}.voice-edit-form fieldset{border:0;padding:0;margin:20px 0;display:grid;gap:16px}.voice-edit-form footer{justify-content:flex-end;border-top:1px solid var(--line);padding-top:16px}.voice-edit-form textarea{resize:vertical}
+.voice-edit-form{padding:24px}.voice-edit-form header,.voice-edit-form footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.voice-edit-form h2{margin:0;font-size:20px}.voice-edit-form fieldset{border:0;padding:0;margin:20px 0;display:grid;gap:16px;min-width:0}.voice-edit-form footer{justify-content:flex-end;border-top:1px solid var(--line);padding-top:16px}.voice-edit-form textarea{resize:vertical}
+@media (max-width: 600px){.voice-editor-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)))}.voice-edit-form{padding:18px;padding-bottom:max(18px, env(safe-area-inset-bottom))}.voice-edit-form header .btn.small{width:40px;height:40px;padding:0}.voice-edit-form footer .btn{flex:1 1 120px;min-height:44px}}
 </style>

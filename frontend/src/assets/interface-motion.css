@@ -8,7 +8,7 @@ select.input:hover:not(:disabled) { border-color: var(--input-border-hover); bac
 select.input:open:not(:disabled) { border-color: var(--accent); background-color: var(--input-bg-hover); box-shadow: 0 0 0 3px var(--focus-ring); }
 @supports (appearance: base-select) {
   select:not([multiple]), select::picker(select) { appearance: base-select; }
-  select.input, .locale-control select { align-items: center; justify-content: space-between; gap: 12px; padding-right: 12px; white-space: nowrap; }
+  select.input, .locale-control select { align-items: center; justify-content: space-between; gap: 12px; padding-right: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .locale-control select { padding-right: 0; }
   select::picker-icon { content: ''; width: 7px; height: 7px; margin-left: auto; margin-right: 3px; flex-shrink: 0; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); rotate: 45deg; transition: rotate .18s var(--pop-open); }
   select:open::picker-icon { rotate: 225deg; }

@@ -125,12 +125,14 @@ onMounted(load);
 .profile-hero-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .profile-hero-name{font-size:17px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .profile-hero-meta small{font-size:12px;overflow-wrap:anywhere}
-.profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px}
+.profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px;min-width:0}
 .profile-form .input[readonly]{color:var(--muted);background:var(--surface-raised);border-color:var(--line);cursor:default}
 .tier-panel-gold{border-color:var(--gold-border);background:var(--surface)}
 .tier-panel-diamond{border-color:var(--diamond-border);background:var(--surface)}
 .profile-plan-wrap{margin:10px 0 8px}
 .profile-plan{display:inline-block;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:var(--accent)}
 .profile-upgrade{margin:12px 0 22px}
-@media(max-width:760px){.profile-grid{grid-template-columns:1fr}}
+@container workspace (max-width:720px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.profile-hero{padding:14px;gap:12px}.profile-avatar-hero{width:44px;height:44px;font-size:15px}}
 </style>

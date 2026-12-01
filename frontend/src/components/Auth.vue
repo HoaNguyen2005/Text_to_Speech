@@ -156,7 +156,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 .welcome-features strong, .welcome-features small { display: block; }
 .welcome-features strong { font-size: 13px; font-weight: 600; line-height: 1.5; }
 .welcome-features small { margin-top: 3px; font-size: 11px; color: var(--welcome-muted); line-height: 1.6; }
-.welcome-account { width: 100%; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-float); }
+.welcome-account { width: 100%; min-width: 0; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-float); }
 .account-symbol { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 20px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--welcome-accent); }
 .account-symbol svg { width: 22px; height: 22px; }
 .account-eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
@@ -184,11 +184,11 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 .account-status { display: flex; align-items: center; gap: 9px; background: var(--accent-soft); color: var(--accent); }
 .status-spinner { width: 14px; height: 14px; flex-shrink: 0; border: 2px solid var(--accent-line); border-top-color: var(--accent); border-radius: 50%; animation: status-spin .8s linear infinite; }
 .account-error { background: var(--danger-bg); color: var(--danger); overflow-wrap: anywhere; }
-.account-recovery { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; }
-.account-recovery button { padding: 4px; border: 0; background: transparent; color: var(--text-body); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.account-recovery { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; }
+.account-recovery button { min-height: 44px; padding: 10px 12px; border: 0; background: transparent; color: var(--text-body); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 button:disabled { opacity: .6; cursor: wait; }
-.welcome-footer { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
+.welcome-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 20px 0 max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
 @media (max-width: 1050px) {
   .welcome-page { padding: 0 32px; }
@@ -197,11 +197,11 @@ button:disabled { opacity: .6; cursor: wait; }
   #welcome-title { font-size: 42px; letter-spacing: -0.02em; }
   .sound-heading { flex-wrap: wrap; }
 }
-@media (max-width: 760px) {
-  .welcome-page { padding: 0 24px; }
-  .welcome-header { padding: 24px 0; gap: 12px; }
+@media (max-width: 900px) {
+  .welcome-page { padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
+  .welcome-header { padding: 22px 0; gap: 12px; }
   .header-caption { display: none; }
-  .welcome-main { max-width: 480px; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 24px 0 40px; }
+  .welcome-main { max-width: 520px; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 20px 0 40px; }
   .welcome-story { display: contents; }
   .story-intro { order: 1; }
   .welcome-account { order: 2; }
@@ -214,13 +214,21 @@ button:disabled { opacity: .6; cursor: wait; }
   .sound-wave { height: 48px; margin: 18px 0; gap: 4px; }
   .welcome-features { gap: 12px; }
   .welcome-features li { gap: 8px; }
-  .welcome-account { padding: 28px; }
+  .welcome-account { padding: 26px; }
   .account-symbol { margin-bottom: 18px; }
   .welcome-footer { flex-direction: column; align-items: center; text-align: center; gap: 4px; font-size: 11px; }
 }
+@media (max-width: 560px) {
+  .welcome-features { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .welcome-features li { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .feature-icon { flex-shrink: 0; }
+}
+@media (max-width: 480px) {
+  .sound-wave > span:nth-child(even) { display: none; }
+}
 @media (max-width: 380px) {
-  .welcome-page { padding: 0 18px; }
-  .welcome-account { padding: 24px; }
+  .welcome-page { padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+  .welcome-account { padding: 22px; }
   #welcome-title { letter-spacing: -0.02em; }
   .sound-badge { display: none; }
 }

@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 .notification-close { flex-shrink: 0; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 5px; }
 .notification-close:hover { background: var(--surface-raised); color: var(--ink); }
 .notification-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.notification-dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); overflow-y: auto; }
+.notification-dialog { position: fixed; inset: 0; padding: 0; margin: auto; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); overflow-y: auto; overscroll-behavior: contain; }
 .notification-dialog::backdrop { background: rgb(20 19 18 / 50%); backdrop-filter: blur(5px); }
 .popup-content { padding: 24px 28px 28px; }
 .popup-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
@@ -107,6 +107,6 @@ onBeforeUnmount(() => {
 .popup-actions .btn { min-height: 42px; }
 .popup-actions .popup-danger { background: var(--danger); color: var(--surface); border-color: var(--danger); }
 .popup-actions .popup-danger:hover { filter: brightness(.92); }
-@media (max-width: 600px) { .notification-stack { top: 12px; right: 12px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); } .popup-content { padding: 22px; } .popup-actions .btn { flex: 1; } }
+@media (max-width: 600px) { .notification-stack { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: calc(100vw - 24px); max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))); } .notification-card { padding: 14px; } .notification-close { width: 40px; height: 40px; } .popup-content { padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom)); } .popup-actions .btn { flex: 1; min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .notification-enter-active, .notification-leave-active { transition: none; } .notification-dialog::backdrop { backdrop-filter: none; } }
 </style>

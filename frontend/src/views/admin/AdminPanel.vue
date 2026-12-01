@@ -239,7 +239,7 @@ async function toggleProviderLock(provider) {
           <div class="field"><label for="voice-nation">{{ $t('Ngôn ngữ / Quốc gia') }}</label><select id="voice-nation" v-model="newVoice.nation" class="input" :disabled="!!busy"><option v-for="n in VOICE_NATIONS" :key="n.code" :value="n.code">{{ $t(n.label) }}</option></select></div>
           <div class="field"><label for="voice-class">{{ $t('Phân hạng giọng') }}</label><select id="voice-class" v-model="newVoice.class" class="input" :disabled="!!busy"><option value="free">Free</option><option value="gold">Gold</option><option value="diamond">Diamond</option></select></div>
           <div class="field form-wide"><label for="voice-description">{{ $t('Mô tả') }}</label><textarea id="voice-description" v-model="newVoice.description" class="input" maxlength="500" rows="2" :disabled="!!busy" /></div>
-          <div class="field"><label for="voice-audio">{{ $t("File âm thanh mẫu") }}</label><input id="voice-audio" ref="audioInput" class="input" type="file" accept="audio/*" @change="handleFileUpload" required :disabled="!!busy" /></div>
+          <div class="field form-wide"><label for="voice-audio">{{ $t("File âm thanh mẫu") }}</label><input id="voice-audio" ref="audioInput" class="input" type="file" accept="audio/*" @change="handleFileUpload" required :disabled="!!busy" /></div>
           <div class="form-wide"><button type="submit" class="btn primary" :disabled="!!busy"><span v-if="busy === 'new-voice'" class="spinner" aria-hidden="true"></span><UiIcon v-else name="plus" />{{ busy === 'new-voice' ? $t("Đang thêm giọng…") : $t("Lưu giọng mẫu") }}</button></div>
         </form>
       </section>
@@ -325,7 +325,7 @@ async function toggleProviderLock(provider) {
 .provider-cell { display: grid; gap: 4px; max-width: 360px; }
 .provider-cell small { line-height: 1.5; }
 .provider-code { display: inline-block; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-raised); font-family: var(--font-mono); font-size: 11px; color: var(--ink); }
-.provider-lock-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.provider-lock-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .data-table .voice-actions-column { text-align: center; }
 .admin-voice-actions { display: inline-grid; grid-template-columns: repeat(2, 1fr); gap: 8px; white-space: nowrap; }
 .admin-feedback { margin-bottom: 16px; }
@@ -333,5 +333,19 @@ async function toggleProviderLock(provider) {
 .self-label { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 500; }
 .table-person .pending-label { color: var(--warning); }
 @media (max-width: 950px) { .admin-users-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-grant-bar { padding: 12px 20px; } }
-@media (max-width: 560px) { .admin-users-toolbar { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .admin-users-toolbar .role-filter,
+  .admin-users-toolbar .search-field .input,
+  .admin-grant-bar > select,
+  .admin-table-select { min-height: 44px; font-size: 16px; }
+  .admin-users-toolbar .search-field > .ui-icon { top: 14px; }
+}
+@media (max-width: 640px) {
+  .admin-grant-bar { padding: 12px 18px; }
+  .data-table th, .data-table td { padding: 12px 14px; }
+}
+@media (max-width: 560px) {
+  .admin-users-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .admin-grant-bar > select { width: 100%; min-width: 0; }
+}
 </style>

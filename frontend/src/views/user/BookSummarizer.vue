@@ -533,8 +533,8 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
 .book-review-settings .settings-actions>small { margin-top:10px; }
 .book-custom-duration { display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:6px 12px;margin-bottom:20px; }
 .book-custom-duration label { margin:0;font-size:12px; }
-.book-custom-duration .input { min-height:38px;padding:7px 10px; }
-.book-custom-duration small { grid-column:1 / -1;font-size:11px; }
+.book-custom-duration .input { min-height:42px;padding:7px 10px; }
+.book-custom-duration small, .book-custom-duration > .text-button { grid-column:1 / -1;font-size:11px;justify-self:start; }
 .book-new-rate { margin:20px 0; }
 .book-source-duration { display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;margin:-8px 0 18px;border:1px solid var(--danger-line);border-radius:10px;background:var(--danger-bg);color:var(--danger);line-height:1.6; }
 .book-custom-duration .duration-error { color: var(--danger); }

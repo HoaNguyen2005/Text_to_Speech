@@ -40,3 +40,7 @@ onMounted(load);
     <VoicePicker :voices="voices" :loading="loading" manage inline initial-group="mine" @refresh="load" />
   </section>
 </template>
+<style scoped>
+.panel > .account-usage { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+@media (max-width: 520px) { .panel { padding: 14px; } }
+</style>

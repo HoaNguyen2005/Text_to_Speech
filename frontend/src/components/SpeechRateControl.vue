@@ -18,7 +18,7 @@ const fill = computed(() => `${(props.modelValue + 25) / 75 * 100}%`);
 
 <style scoped>
 .speech-rate { padding: 4px 0; min-width: 0; }
-.speech-rate-heading { display:flex;align-items:center;gap:8px;min-height:28px;margin-bottom:8px;font-size:13px; }
+.speech-rate-heading { display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:28px;margin-bottom:8px;font-size:13px; }
 .speech-rate-heading label { font-weight:600;color:var(--ink); }
 .speech-rate-heading output { color:var(--accent);font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums; }
 .speech-rate-heading button { margin-left:auto;font-size:11px; }
@@ -27,6 +27,11 @@ const fill = computed(() => `${(props.modelValue + 25) / 75 * 100}%`);
 .speech-rate input::-moz-range-thumb { width:12px;height:12px;border:2px solid var(--surface);border-radius:50%;background:var(--accent); }
 .speech-rate input:focus-visible { outline:2px solid var(--accent);outline-offset:8px; }
 .speech-rate input:disabled { opacity:.5;cursor:default; }
-.speech-rate-labels { display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted); }
+.speech-rate-labels { display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted); }
 .speech-rate-hint { margin:12px 0 0;font-size:11px;line-height:1.65;color:var(--muted); }
+@media (pointer: coarse), (max-width: 760px) {
+  .speech-rate input { height:36px;margin:4px 0 8px;padding:14px 0;background-clip:content-box;background-origin:content-box; }
+  .speech-rate input::-webkit-slider-thumb { width:24px;height:24px; }
+  .speech-rate input::-moz-range-thumb { width:20px;height:20px; }
+}
 </style>
