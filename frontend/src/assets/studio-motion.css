@@ -19,7 +19,7 @@
 .studio-float-book { left: -24px; bottom: 26px; transform: rotate(-10deg); }
 .studio-float-headphones { right: 20px; top: -24px; }
 .sound-wave > span, .banner-wave > span { transform-origin: center; }
-.studio-banner { position: relative; isolation: isolate; overflow: hidden; }
+.studio-banner { position: relative; isolation: isolate; overflow: visible; }
 .banner-art { position: relative; z-index: 1; background: color-mix(in srgb, var(--hero-bg) 82%, transparent); }
 .banner-art .studio-float { width: 34px; height: 34px; border-radius: 11px; }
 .banner-art .studio-float .ui-icon { width: 18px; height: 18px; }

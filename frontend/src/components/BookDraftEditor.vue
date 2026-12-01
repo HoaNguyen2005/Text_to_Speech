@@ -174,23 +174,25 @@ defineExpose({ dirty, ratePercent, working });
 <style scoped>
 .draft-editor { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 24px; }
 .draft-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: start; }
-.draft-heading h3 { margin: 0; font-size: 19px; }
+.draft-heading > div { min-width: 0; flex: 1 1 240px; }
+.draft-heading h3 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
 .draft-heading p { max-width: 650px; }
 .draft-section { margin-top: 24px; }
 .draft-text { min-height: 230px; resize: vertical; line-height: 1.85; }
 .draft-instruction { min-height: 100px; resize: vertical; }
-.draft-ai { margin: 24px 0; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-raised); }
+.draft-ai { margin: 24px 0; padding: 20px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-raised); }
 .draft-ai legend { padding: 0 8px; font-weight: 600; }
 .draft-ai .field { margin-bottom: 16px; }
 .draft-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
-.draft-findings { padding: 16px; background: var(--warning-bg); border-radius: 12px; margin: 16px 0; color: var(--warning); }
+.draft-findings { padding: 16px; background: var(--warning-bg); border-radius: 12px; margin: 16px 0; color: var(--warning); overflow-wrap: anywhere; }
 .draft-findings ul { padding-left: 22px; line-height: 1.7; }
-.draft-intro { margin: 16px 0; color: var(--muted); line-height: 1.8; }
+.draft-intro { margin: 16px 0; color: var(--muted); line-height: 1.8; overflow-wrap: anywhere; }
 .draft-preview { margin-top: 20px; }
 .draft-footnote { margin-top: 20px; }
 .draft-duration-warning { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--warning-bg);color:var(--warning); }
 .draft-self-approve { display:flex; align-items:flex-start; gap:10px; margin-top:20px; line-height:1.6; }
 .draft-self-approve input { margin-top:6px; accent-color:var(--accent); }
 .draft-self-approve small { display:block; color:var(--muted); font-weight:normal; }
+@media (pointer: coarse), (max-width: 760px) { .draft-self-approve { min-height: 44px; align-items: center; } .draft-self-approve input { width: 18px; height: 18px; margin-top: 0; flex-shrink: 0; } }
 @media (max-width: 600px) { .draft-actions > .btn { width: 100%; } .draft-ai { padding: 14px; } }
 </style>

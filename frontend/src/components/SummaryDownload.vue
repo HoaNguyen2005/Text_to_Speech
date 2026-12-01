@@ -75,4 +75,7 @@ function download() {
 <style scoped>
 .summary-download { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .summary-download-format { width: 150px; min-height: 34px; padding: 7px 28px 7px 10px; font-size: 11px; }
+@media (max-width: 760px) {
+  .summary-download-format { width: auto; flex: 1 1 130px; min-height: 42px; font-size: 16px; }
+}
 </style>

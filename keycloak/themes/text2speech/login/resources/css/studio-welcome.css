@@ -69,18 +69,35 @@
 .studio-framed .pf-v5-c-login { display: block; min-height: 0; padding: 0; background: var(--surface); }
 .studio-framed .pf-v5-c-login::before, .studio-framed .pf-v5-c-login__header, .studio-framed .tts-auth-tools, .studio-framed .pf-v5-c-login__main-header-utilities { display: none; }
 .studio-framed .pf-v5-c-login__container { display: block; max-width: none; }
-@media (max-width: 850px) {
-  .studio-columns { gap: 32px; }
+@media (max-width: 1050px) {
+  .studio-columns { gap: 40px; grid-template-columns: minmax(0, 1.2fr) minmax(310px, 1fr); }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .studio-wave { height: 48px; gap: 4px; }
-  .studio-host.pf-v5-c-login { padding: 0 18px; }
-  .studio-tools { gap: 6px; }
+  .studio-wave-heading { flex-wrap: wrap; }
+  .studio-host.pf-v5-c-login { padding: 0 max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left)); }
+  .studio-tools { gap: 6px; margin-left: auto; }
   .studio-tools > span { display: none; }
   .studio-top { flex-wrap: wrap; padding: 18px 0; }
-  .studio-columns { max-width: 480px; margin: auto; grid-template-columns: minmax(0,1fr); gap: 24px; padding: 22px 0 36px; }
+  .studio-columns { max-width: 520px; margin: auto; grid-template-columns: minmax(0,1fr); gap: 24px; padding: 20px 0 36px; }
   .studio-story { display: contents; }
   .studio-eyebrow, .studio-description, .studio-sound, .studio-features { margin: 0; }
   .studio-account { grid-row: 4; }
   .studio-story h1 { font-size: clamp(30px,6.5vw,40px); }
+}
+@media (max-width: 600px) {
+  .studio-bottom { flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .studio-features { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .studio-features li { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  .studio-features svg { grid-row: 1 / 3; margin-bottom: 0; }
+  .studio-features small { grid-column: 2; }
+}
+@media (max-width: 480px) {
+  .studio-sound { padding: 16px; }
+  .studio-wave i:nth-child(even) { display: none; }
+}
+@media (max-width: 420px) {
+  .studio-wave-heading small { display: none; }
 }

@@ -56,9 +56,16 @@ const tierClass = computed(() => session.value?.tier_info?.effective_class || se
 <style scoped>
 .desktop-preauth-bar {
   position: fixed;
-  bottom: 14px;
-  left: 16px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
   z-index: 40;
   max-width: calc(100vw - 32px);
+}
+@media (max-width: 600px) {
+  .desktop-preauth-bar {
+    position: static;
+    margin: 12px 16px 0;
+    max-width: none;
+  }
 }
 </style>

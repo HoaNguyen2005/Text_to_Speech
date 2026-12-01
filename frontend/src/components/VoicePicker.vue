@@ -1229,37 +1229,80 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
+  .voice-avatar-play {
+    opacity: .9;
+    background: color-mix(in srgb, var(--ink) 80%, transparent);
+  }
+  .voice-avatar-initials {
+    opacity: 0;
+  }
   .voice-use-btn {
     opacity: 1;
     pointer-events: auto;
     transform: none;
   }
+  .voice-picker-dialog .voice-picker-close,
+  .voice-player-toggle {
+    width: 40px;
+    height: 40px;
+  }
 }
 @container (max-width: 780px) {
-  .voice-row.is-admin {
+  .voice-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
   }
-  .voice-row.is-admin .voice-row-meta.is-admin {
+  .voice-row-meta,
+  .voice-row-meta.is-admin {
     grid-column: 1 / -1;
     padding-left: 52px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
-  .voice-row.is-admin .voice-lang-tag,
-  .voice-row.is-admin .voice-gender-tag,
-  .voice-row.is-admin .voice-code-tag {
+  .voice-lang-tag,
+  .voice-gender-tag,
+  .voice-code-tag {
     width: auto;
   }
   .voice-row.is-admin .voice-code-tag {
     max-width: 180px;
   }
 }
+@container (max-width: 540px) {
+  .voice-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .voice-row-meta,
+  .voice-row-meta.is-admin {
+    padding-left: 0;
+  }
+  .voice-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .voice-row-manage {
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+  }
+  .voice-use-btn,
+  .voice-manage-btn,
+  .voice-manage-btn:first-child,
+  .voice-manage-btn:last-child {
+    min-width: 0;
+    min-height: 40px;
+    flex: 1 1 auto;
+  }
+}
 @media (max-width: 960px) {
   .voice-picker-body {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .voice-picker-sidebar {
     border-right: 0;
@@ -1302,14 +1345,58 @@ onBeforeUnmount(() => {
     width: auto;
   }
 }
+@media (max-width: 760px) {
+  .voice-picker-search .input {
+    font-size: 16px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .voice-picker-search > .ui-icon {
+    top: 14px;
+  }
+}
 @media (max-width: 600px) {
   .voice-picker-dialog {
     width: calc(100vw - 16px);
-    max-height: calc(100dvh - 16px);
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
     border-radius: 18px;
+  }
+  .voice-picker-sidebar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 10px 12px;
+    flex-shrink: 0;
+  }
+  .voice-picker-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+  .voice-filter-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .voice-filter-pills {
+    flex-wrap: nowrap;
+  }
+  .voice-filter-pill {
+    flex-shrink: 0;
+    min-height: 38px;
   }
   .voice-picker-topbar {
     padding: 12px 14px;
+  }
+  .voice-picker-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .voice-picker-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .voice-picker-tabs button {
+    flex-shrink: 0;
+    min-height: 40px;
   }
   .voice-picker-searchbar {
     width: 100%;
@@ -1318,25 +1405,57 @@ onBeforeUnmount(() => {
   }
   .voice-picker-search {
     max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+  .voice-picker-search .input {
+    font-size: 16px;
+    min-height: 44px;
+    height: 44px;
   }
   .voice-picker-list {
     padding: 6px 10px 12px;
-    max-height: 50dvh;
+    min-height: 140px;
+    max-height: none;
+    overflow-y: visible;
   }
   .voice-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     padding: 10px;
   }
-  .voice-use-btn {
+  .voice-row-meta,
+  .voice-row-meta.is-admin {
+    padding-left: 0;
+  }
+  .voice-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .voice-row-manage {
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+  }
+  .voice-use-btn,
+  .voice-manage-btn,
+  .voice-manage-btn:first-child,
+  .voice-manage-btn:last-child {
     opacity: 1;
     pointer-events: auto;
     transform: none;
+    min-width: 0;
+    min-height: 40px;
+    flex: 1 1 auto;
   }
   .voice-player-label {
     display: none;
   }
   .voice-picker-footer {
-    padding: 10px 14px;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
     flex-wrap: wrap;
+    flex-shrink: 0;
   }
 }
 

@@ -124,5 +124,14 @@ defineExpose({ready,hash,estimatedSeconds,ensurePlan});
 .speech-help p { margin:12px 0 0; }
 .speech-heading {display:flex;gap:8px;align-items:center;flex-wrap:wrap}.speech-heading h3{margin:0;font-size:16px}.speech-heading>.ui-icon{color:var(--accent)}
 .speech-details{border-top:1px solid var(--line);padding:12px 0}.speech-details summary{cursor:pointer;font-weight:600;font-size:13px}.speech-tools label{font-size:13px}.speech-tools label>.input{display:block;margin-top:8px}.speech-section{padding:12px 0}.speech-paragraph{display:grid;grid-template-columns:minmax(0,1fr) 176px;align-items:center;gap:12px;margin-top:12px}.speech-paragraph>span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.speech-check{display:flex;gap:8px;align-items:center;margin-top:16px}.speech-dictionary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:12px 0}.speech-tools>small{display:block;margin-top:12px;line-height:1.8}
-@media(max-width:600px){.speech-tools{padding:16px}.speech-paragraph{grid-template-columns:1fr}.speech-dictionary{grid-template-columns:1fr auto}.speech-dictionary>span{display:none}.speech-dictionary>.input:nth-of-type(2){grid-column:1;grid-row:auto}}
+@container workspace (max-width: 680px) {
+  .speech-paragraph { grid-template-columns: minmax(0, 1fr); }
+  .speech-dictionary { grid-template-columns: minmax(0, 1fr) auto; }
+  .speech-dictionary > span { display: none; }
+  .speech-dictionary > .input:first-of-type { grid-column: 1; }
+  .speech-dictionary > .input:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+  .speech-dictionary > .btn { grid-column: 2; grid-row: 1 / 3; align-self: stretch; }
+}
+@media(max-width:640px){.speech-tools{padding:14px}.speech-paragraph{grid-template-columns:minmax(0,1fr)}.speech-dictionary{grid-template-columns:minmax(0,1fr) auto}.speech-dictionary>span{display:none}.speech-dictionary>.input:first-of-type{grid-column:1}.speech-dictionary>.input:nth-of-type(2){grid-column:1;grid-row:2}.speech-dictionary>.btn{grid-column:2;grid-row:1 / 3;align-self:stretch}}
+@media(pointer:coarse),(max-width:760px){.speech-check{min-height:40px}.speech-check input{width:18px;height:18px;flex-shrink:0}}
 </style>

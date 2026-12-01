@@ -81,7 +81,7 @@ const navigation = computed(() => isAdmin.value
 .sidebar-account-button > .ui-icon { width: 16px; height: 16px; color: var(--muted); }
 .sidebar-wordmark, .sidebar-label, .sidebar-account-name { opacity: 1; transform: translateX(0); transition: max-width var(--sidebar-duration, 0s) var(--sidebar-ease), opacity var(--sidebar-duration, 0s), transform var(--sidebar-duration, 0s) var(--sidebar-ease); }
 .sidebar-caption, .sidebar-account-more { transition: opacity var(--sidebar-duration, 0s), width var(--sidebar-duration, 0s) var(--sidebar-ease); }
-.sidebar-account-popover { position: fixed; inset: auto auto 98px 24px; width: 224px; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); font: inherit; }
+.sidebar-account-popover { position: fixed; inset: auto auto 98px 24px; width: 224px; max-width: calc(100vw - 32px); margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); font: inherit; }
 .sidebar-account-popover > p { margin: 0 4px 6px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
 .sidebar-account-popover strong, .sidebar-account-popover small { display: block; overflow-wrap: anywhere; }
 .sidebar-account-popover strong { font-size: 12px; }
@@ -102,7 +102,16 @@ const navigation = computed(() => isAdmin.value
 .sidebar-account-popover.from-compact { inset: auto auto 24px 96px; }
 .sidebar-tooltip { position: absolute; left: calc(100% + 18px); padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); font-size: 12px; white-space: nowrap; visibility: hidden; opacity: 0; pointer-events: none; }
 .sidebar-link:hover .sidebar-tooltip, .sidebar-link:focus-visible .sidebar-tooltip { visibility: visible; opacity: 1; }
-@media (max-width: 950px) { .sidebar-account-popover { bottom: 100px; } }
+@media (max-width: 950px) {
+  .sidebar-account-popover { bottom: max(92px, calc(84px + env(safe-area-inset-bottom))); left: max(20px, env(safe-area-inset-left)); }
+  .sidebar-icon-button { width: 40px; height: 40px; }
+  .sidebar-link { min-height: 44px; }
+  .sidebar-account-button { min-height: 48px; }
+}
+@media (pointer: coarse) {
+  .sidebar-icon-button { width: 40px; height: 40px; }
+  .sidebar-link { min-height: 44px; }
+}
 @media (max-height: 540px) { .is-compact .sidebar-navigation { overflow: auto; } }
 @media (prefers-reduced-motion: reduce) { .sidebar-inner, .sidebar-inner * { transition: none; } }
 </style>

@@ -115,11 +115,11 @@ onMounted(load);
       <section class="panel"><h2>{{ $t('Bảo mật tài khoản') }}</h2><p class="text-muted">{{ $t('Quản lý email, mật khẩu và các phiên đăng nhập.') }}</p><button class="btn" type="button" @click="manageAccount"><UiIcon name="shield" />{{ $t('Quản lý tài khoản') }}</button></section>
     </div>
   </div>
-  <section v-if="tier" class="panel plan-comparison"><h2>{{ $t('So sánh quyền lợi') }}</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>{{ $t('Gói tài khoản') }}</th><th>{{ $t('Bài giảng / ngày') }}</th><th>{{ $t('Ký tự / bài') }}</th><th>{{ $t('Sách / ngày') }}</th><th>{{ $t('Phút / sách') }}</th><th>{{ $t('Giọng riêng') }}</th><th>{{ $t('AI chỉnh sửa / sách') }}</th></tr></thead><tbody><tr v-for="(item,key) in tier.catalog" :key="key" :class="{ 'is-current-plan': key === tierClass }"><td><span class="pill" :class="key !== 'free' ? key : ''">{{ ({free:'Free',gold:'Gold',diamond:'Diamond'})[key] }}</span></td><td>{{ item.lecturesPerDay }}</td><td>{{ item.lectureChars.toLocaleString($locale) }}</td><td>{{ item.booksPerDay }}</td><td>{{ item.bookMinutes }}</td><td>{{ item.maxVoices }}</td><td>{{ item.maxRevisions??$t('Không giới hạn') }}</td></tr></tbody></table></div><button class="btn primary" type="button" @click="openUpgrade()">{{ $t('Xem bảng giá và nâng cấp') }}</button></section>
+  <section v-if="tier" class="panel plan-comparison"><h2>{{ $t('So sánh quyền lợi') }}</h2><div class="table-scroll" tabindex="0" role="region" :aria-label="$t('So sánh quyền lợi')"><table class="data-table"><thead><tr><th>{{ $t('Gói tài khoản') }}</th><th>{{ $t('Bài giảng / ngày') }}</th><th>{{ $t('Ký tự / bài') }}</th><th>{{ $t('Sách / ngày') }}</th><th>{{ $t('Phút / sách') }}</th><th>{{ $t('Giọng riêng') }}</th><th>{{ $t('AI chỉnh sửa / sách') }}</th></tr></thead><tbody><tr v-for="(item,key) in tier.catalog" :key="key" :class="{ 'is-current-plan': key === tierClass }"><td><span class="pill" :class="key !== 'free' ? key : ''">{{ ({free:'Free',gold:'Gold',diamond:'Diamond'})[key] }}</span></td><td>{{ item.lecturesPerDay }}</td><td>{{ item.lectureChars.toLocaleString($locale) }}</td><td>{{ item.booksPerDay }}</td><td>{{ item.bookMinutes }}</td><td>{{ item.maxVoices }}</td><td>{{ item.maxRevisions??$t('Không giới hạn') }}</td></tr></tbody></table></div><button class="btn primary" type="button" @click="openUpgrade()">{{ $t('Xem bảng giá và nâng cấp') }}</button></section>
   <PaymentHistory v-if="!loading&&!failed" />
 </template>
 <style scoped>
-.profile-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:24px}
+.profile-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);align-items:start;gap:24px}
 .profile-hero{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
 .profile-hero.hero-gold{border-color:var(--gold-border);background:var(--gold-surface)}
 .profile-hero.hero-diamond{border-color:var(--diamond-border);background:var(--diamond-surface)}
@@ -128,7 +128,7 @@ onMounted(load);
 .profile-hero-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .profile-hero-name{font-size:17px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .profile-hero-meta small{font-size:12px;overflow-wrap:anywhere}
-.profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px}
+.profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px;min-width:0}
 .profile-form .input[readonly]{color:var(--muted);background:var(--surface-raised);border-color:var(--line);cursor:default}
 .tier-panel-gold{border-color:var(--gold-border);background:var(--surface)}
 .tier-panel-diamond{border-color:var(--diamond-border);background:var(--surface)}
@@ -139,5 +139,7 @@ onMounted(load);
 .plan-comparison h2{margin:0 0 16px}
 .plan-comparison tr.is-current-plan{background:var(--accent-soft)}
 .plan-comparison>.btn{margin-top:18px}
-@media(max-width:760px){.profile-grid{grid-template-columns:1fr}}
+@container workspace (max-width:720px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.profile-hero{padding:14px;gap:12px}.profile-avatar-hero{width:44px;height:44px;font-size:15px}}
 </style>

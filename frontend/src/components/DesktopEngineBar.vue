@@ -185,7 +185,7 @@ async function handleWarmup() {
 <style scoped>
 .desktop-engine-bar { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .desktop-hw-pill {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 38px; max-width: 240px;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 240px;
   padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--btn-border);
   background: var(--btn-bg); color: var(--ink); font: 600 12px/1.2 var(--font-ui, inherit);
   cursor: pointer; transition: border-color .15s, background-color .15s;
@@ -206,7 +206,7 @@ async function handleWarmup() {
   display: grid; place-items: center;
 }
 .desktop-status-card {
-  width: min(620px, 100%); max-height: 85dvh; overflow-y: auto; padding: 22px; border-radius: 18px;
+  width: min(620px, 100%); max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px; border-radius: 18px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); display: grid; gap: 16px;
 }
 .desktop-status-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -228,4 +228,5 @@ async function handleWarmup() {
 }
 .desktop-status-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 600px) { .desktop-status-grid { grid-template-columns: 1fr; } .desktop-hw-pill { max-width: 150px; } }
+@media (max-width: 480px) { .desktop-hw-pill { max-width: min(150px, 44vw); } }
 </style>
