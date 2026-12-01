@@ -98,6 +98,7 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) { grid
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
 }
 
 .pf-v5-c-login__main-body { padding: 0 var(--tts-card-padding) 24px; }
@@ -273,7 +274,7 @@ button:focus-visible, a:focus-visible, input[type='submit']:focus-visible, selec
 .tts-notification button { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 24px; cursor: pointer; }
 .tts-notification button:hover { background: var(--surface-raised); color: var(--ink); }
 .tts-notification button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (max-width: 600px) { .tts-notification { top: 12px; right: 12px; width: calc(100vw - 24px); } }
+@media (max-width: 600px) { .tts-notification { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: calc(100vw - 24px); max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))); } }
 .pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text { color: var(--danger); }
 .pf-v5-c-form__label-required { color: var(--danger); }
 .pf-v5-c-check__input { color-scheme: inherit; }
@@ -293,9 +294,18 @@ button:focus-visible, a:focus-visible, input[type='submit']:focus-visible, selec
 [data-page-id='login-register'] .pf-v5-c-login__container { max-width: 540px; }
 @media (prefers-reduced-motion: reduce) { .tts-theme-track > span { transition: none; } }
 
+@media (max-width: 760px) {
+  .pf-v5-c-form-control > input,
+  .pf-v5-c-form-control > select,
+  .pf-v5-c-form-control > textarea,
+  #login-select-toggle { font-size: 16px; }
+  #login-select-toggle,
+  .tts-theme-toggle { min-height: 44px; }
+  .tts-notification button { width: 40px; height: 40px; }
+}
 @media (max-width: 480px) {
-  .pf-v5-c-login { padding: 80px 16px 28px; }
-  .tts-auth-tools { top: 16px; right: 16px; }
+  .pf-v5-c-login { padding: max(80px, calc(64px + env(safe-area-inset-top))) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .tts-auth-tools { top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
   .pf-v5-c-login__main { --tts-card-padding: 22px; }
   .pf-v5-c-login__container { row-gap: 20px; }
   .pf-v5-c-login__main-header { padding: 24px var(--tts-card-padding) 20px; }
@@ -304,4 +314,7 @@ button:focus-visible, a:focus-visible, input[type='submit']:focus-visible, selec
   .pf-v5-c-login__main-body { padding-bottom: 22px; }
   .pf-v5-c-login__main > .pf-v5-c-login__main-footer { padding-bottom: 22px; }
   #kc-page-title { font-size: 23px; }
+}
+@media (max-width: 420px) {
+  .tts-theme-track { display: none; }
 }
