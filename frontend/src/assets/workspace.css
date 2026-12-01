@@ -1130,12 +1130,21 @@ input[type=file]::file-selector-button:hover {
 
 .spinner {
   display: inline-block;
-  width: 15px;
-  height: 15px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin .8s linear infinite;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23000'%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.28'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.35' transform='rotate(30 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.42' transform='rotate(60 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.49' transform='rotate(90 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.56' transform='rotate(120 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.63' transform='rotate(150 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.70' transform='rotate(180 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.77' transform='rotate(210 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.84' transform='rotate(240 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.91' transform='rotate(270 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.96' transform='rotate(300 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='1' transform='rotate(330 12 12)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23000'%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.28'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.35' transform='rotate(30 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.42' transform='rotate(60 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.49' transform='rotate(90 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.56' transform='rotate(120 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.63' transform='rotate(150 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.70' transform='rotate(180 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.77' transform='rotate(210 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.84' transform='rotate(240 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.91' transform='rotate(270 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='.96' transform='rotate(300 12 12)'/%3E%3Crect x='11' y='1.5' width='2' height='5.2' rx='1' opacity='1' transform='rotate(330 12 12)'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  animation: spin 1.2s linear infinite;
+}
+
+.notice > .loading-ring,
+.book-submitting > .loading-ring,
+.upgrade-loading > .loading-ring,
+.desktop-progress-pill > .loading-ring {
+  color: var(--accent);
 }
 
 @keyframes spin {

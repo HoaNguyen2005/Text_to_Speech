@@ -103,7 +103,7 @@ async function download() {
     :disabled="busy || disabled || (!endpoint && !fallbackUrl)"
     @click="download"
   >
-    <span v-if="busy" class="spinner" aria-hidden="true" />
+    <LoadingRing v-if="busy" />
     <UiIcon v-else name="download" />
     {{ $t(label) }}
   </button>

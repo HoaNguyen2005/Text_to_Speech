@@ -1,5 +1,6 @@
 import { createApp } from 'vue';
 import App from './App.vue';
+import LoadingRing from './components/LoadingRing.vue';
 import { initializeAuth, authLoading } from './services/auth';
 import './assets/theme.css';
 import './assets/workspace.css';
@@ -19,6 +20,7 @@ async function mountApp() {
   clearTimeout(hintTimer);
   const { default: router } = await import('./router');
   const app = createApp(App);
+  app.component('LoadingRing', LoadingRing);
   app.config.globalProperties.$t = translate;
   Object.defineProperty(app.config.globalProperties, '$locale', { get: getLocaleTag });
   app.use(router).mount('#app');

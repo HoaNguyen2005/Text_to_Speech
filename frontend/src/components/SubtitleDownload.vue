@@ -13,4 +13,4 @@ async function download(){
  finally{busy.value=false;}
 }
 </script>
-<template><button type="button" class="btn small" :disabled="busy" @click="download"><span v-if="busy" class="spinner" /><UiIcon v-else name="document" />{{ $t('Tải phụ đề SRT') }}</button></template>
+<template><button type="button" class="btn small" :disabled="busy" @click="download"><LoadingRing v-if="busy" /><UiIcon v-else name="document" />{{ $t('Tải phụ đề SRT') }}</button></template>

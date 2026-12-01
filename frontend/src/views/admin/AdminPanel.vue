@@ -182,7 +182,7 @@ async function toggleProviderLock(provider) {
     <button type="button" class="btn" :disabled="loading || !!busy" @click="reload"><UiIcon name="refresh" />{{ $t("Làm mới dữ liệu") }}</button>
   </StudioBanner>
   <button v-if="errorMessage && !loading" type="button" class="btn small" @click="reload"><UiIcon name="refresh" />{{ $t('Thử lại') }}</button>
-  <div v-if="loading" class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t("Đang tải dữ liệu quản trị…") }}</div>
+  <div v-if="loading" class="notice" role="status"><LoadingRing />{{ $t("Đang tải dữ liệu quản trị…") }}</div>
   <template v-else-if="hasLoaded">
     <div class="stat-grid"><section v-for="stat in stats" :key="stat.label" class="panel stat-card"><div><p>{{ $t(stat.label) }}</p><strong>{{ stat.value }}</strong></div><span class="stat-icon"><UiIcon :name="stat.icon" /></span></section></div>
     <div class="section-tabs" :aria-label="$t('Danh mục quản trị')">
@@ -240,7 +240,7 @@ async function toggleProviderLock(provider) {
           <div class="field"><label for="voice-class">{{ $t('Phân hạng giọng') }}</label><select id="voice-class" v-model="newVoice.class" class="input" :disabled="!!busy"><option value="free">Free</option><option value="gold">Gold</option><option value="diamond">Diamond</option></select></div>
           <div class="field form-wide"><label for="voice-description">{{ $t('Mô tả') }}</label><textarea id="voice-description" v-model="newVoice.description" class="input" maxlength="500" rows="2" :disabled="!!busy" /></div>
           <div class="field form-wide"><label for="voice-audio">{{ $t("File âm thanh mẫu") }}</label><input id="voice-audio" ref="audioInput" class="input" type="file" accept="audio/*" @change="handleFileUpload" required :disabled="!!busy" /></div>
-          <div class="form-wide"><button type="submit" class="btn primary" :disabled="!!busy"><span v-if="busy === 'new-voice'" class="spinner" aria-hidden="true"></span><UiIcon v-else name="plus" />{{ busy === 'new-voice' ? $t("Đang thêm giọng…") : $t("Lưu giọng mẫu") }}</button></div>
+          <div class="form-wide"><button type="submit" class="btn primary" :disabled="!!busy"><LoadingRing v-if="busy === 'new-voice'" /><UiIcon v-else name="plus" />{{ busy === 'new-voice' ? $t("Đang thêm giọng…") : $t("Lưu giọng mẫu") }}</button></div>
         </form>
       </section>
       <section class="panel" aria-labelledby="voices-heading">
@@ -296,7 +296,7 @@ async function toggleProviderLock(provider) {
                   :disabled="!!busy"
                   @click="toggleProviderLock(provider)"
                 >
-                  <span v-if="busy === `provider:${provider.provider_id}`" class="spinner" aria-hidden="true"></span>
+                  <LoadingRing v-if="busy === `provider:${provider.provider_id}`" />
                   {{ provider.is_active ? $t('Khóa') : $t('Mở khóa') }}
                 </button>
               </td>
