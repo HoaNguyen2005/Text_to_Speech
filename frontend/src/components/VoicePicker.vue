@@ -554,11 +554,21 @@ onBeforeUnmount(() => {
 }
 .voice-picker-trigger.tier-trigger-gold {
   border-color: var(--gold-border);
-  background: var(--gold-surface);
+  background: linear-gradient(135deg, var(--gold-surface), var(--input-bg) 72%);
+  box-shadow: 0 3px 12px -6px var(--gold-glow);
 }
 .voice-picker-trigger.tier-trigger-diamond {
   border-color: var(--diamond-border);
-  background: var(--diamond-surface);
+  background: linear-gradient(135deg, var(--diamond-surface), var(--input-bg) 72%);
+  box-shadow: 0 3px 12px -6px var(--diamond-glow);
+}
+@media (hover: hover) {
+  .voice-picker-trigger.tier-trigger-gold:hover:not(:disabled) {
+    box-shadow: 0 6px 18px -6px var(--gold-glow);
+  }
+  .voice-picker-trigger.tier-trigger-diamond:hover:not(:disabled) {
+    box-shadow: 0 6px 18px -6px var(--diamond-glow);
+  }
 }
 .voice-picker-trigger:focus-visible {
   outline: none;
@@ -598,6 +608,8 @@ onBeforeUnmount(() => {
 }
 .voice-trigger-tier.gold { color: var(--gold-ink); }
 .voice-trigger-tier.diamond { color: var(--diamond-ink); }
+.voice-trigger-tier.gold::before { content: '✦ '; font-size: 10px; }
+.voice-trigger-tier.diamond::before { content: '◆ '; font-size: 8.5px; }
 .voice-avatar {
   position: relative;
   width: 40px;
@@ -925,10 +937,12 @@ onBeforeUnmount(() => {
 .voice-row.row-tier-gold:hover,
 .voice-row.row-tier-gold.selected {
   border-color: var(--gold-border);
+  box-shadow: 0 4px 14px -8px var(--gold-glow);
 }
 .voice-row.row-tier-diamond:hover,
 .voice-row.row-tier-diamond.selected {
   border-color: var(--diamond-border);
+  box-shadow: 0 4px 14px -8px var(--diamond-glow);
 }
 
 .voice-row-avatar {

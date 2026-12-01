@@ -80,6 +80,7 @@ onMounted(load);
       <div class="profile-hero" :class="'hero-' + tierClass">
         <div class="profile-avatar-hero" :class="avatarTierClass" aria-hidden="true">
           <span>{{ initials }}</span>
+          <span v-if="tierClass !== 'free'" class="avatar-tier-spark">{{ tierClass === 'diamond' ? '◆' : '✦' }}</span>
         </div>
         <div class="profile-hero-meta">
           <div class="profile-hero-title">
@@ -120,20 +121,21 @@ onMounted(load);
 </template>
 <style scoped>
 .profile-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);align-items:start;gap:24px}
-.profile-hero{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
-.profile-hero.hero-gold{border-color:var(--gold-border);background:var(--gold-surface)}
-.profile-hero.hero-diamond{border-color:var(--diamond-border);background:var(--diamond-surface)}
-.profile-avatar-hero{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);font-size:18px;font-weight:600}
+.profile-hero{position:relative;display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:22px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised);transition:border-color .2s,box-shadow .2s}
+.profile-hero.hero-gold{border:1px solid transparent;background-origin:border-box;background-clip:padding-box,border-box;background-image:linear-gradient(135deg,var(--gold-surface),var(--surface-raised) 74%),linear-gradient(130deg,var(--gold-edge-1),var(--gold-edge-2) 48%,var(--gold-edge-3));box-shadow:inset 0 1px 0 rgb(255 255 255 / 45%),0 6px 20px -12px var(--gold-glow)}
+.profile-hero.hero-diamond{border:1px solid transparent;background-origin:border-box;background-clip:padding-box,border-box;background-image:linear-gradient(135deg,var(--diamond-surface),var(--surface-raised) 74%),linear-gradient(130deg,var(--diamond-edge-1),var(--diamond-edge-2) 48%,var(--diamond-edge-3));box-shadow:inset 0 1px 0 rgb(255 255 255 / 45%),0 6px 20px -12px var(--diamond-glow)}
+@media(hover:hover){.profile-hero.hero-gold:hover{box-shadow:inset 0 1px 0 rgb(255 255 255 / 55%),0 10px 26px -12px var(--gold-glow)}.profile-hero.hero-diamond:hover{box-shadow:inset 0 1px 0 rgb(255 255 255 / 55%),0 10px 26px -12px var(--diamond-glow)}}
+.profile-avatar-hero{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent);font-size:18px;font-weight:600}
 .profile-hero-meta{min-width:0;display:grid;gap:4px}
 .profile-hero-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .profile-hero-name{font-size:17px;font-weight:600;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
 .profile-hero-meta small{font-size:12px;overflow-wrap:anywhere}
 .profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px;min-width:0}
 .profile-form .input[readonly]{color:var(--muted);background:var(--surface-raised);border-color:var(--line);cursor:default}
-.tier-panel-gold{border-color:var(--gold-border);background:var(--surface)}
-.tier-panel-diamond{border-color:var(--diamond-border);background:var(--surface)}
+.tier-panel-gold{border-color:var(--gold-border);background:linear-gradient(165deg,var(--gold-surface),var(--surface) 44%);box-shadow:0 8px 24px -16px var(--gold-glow)}
+.tier-panel-diamond{border-color:var(--diamond-border);background:linear-gradient(165deg,var(--diamond-surface),var(--surface) 44%);box-shadow:0 8px 24px -16px var(--diamond-glow)}
 .profile-plan-wrap{margin:10px 0 8px}
-.profile-plan{display:inline-block;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:var(--accent)}
+.profile-plan{display:inline-block;font-size:30px;font-weight:700;line-height:1.2;letter-spacing:-0.02em;color:var(--accent)}
 .profile-upgrade{margin:12px 0 22px}
 .plan-comparison{margin:24px 0}
 .plan-comparison h2{margin:0 0 16px}
