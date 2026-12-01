@@ -120,11 +120,12 @@ async function waitForKeycloakReady(maxAttempts = 15) {
   cloudWakeState.value = { waking: false, attempt: 0, message: '' };
   return false;
 }
-export function initializeAuth() {
+export function initializeAuth(onStatus) {
   if (keycloak.authenticated) return initialized ?? Promise.resolve(false);
   if (!initialized) initialized = (async () => {
     let redirecting = false;
     authLoading.value = true;
+    onStatus?.('Đang kết nối dịch vụ đăng nhập…');
     clearLegacyStorage();
     warmupCloudServices();
     keycloak.onAuthLogout = () => { session.value = null; identitySession.value = false; };
@@ -136,8 +137,12 @@ export function initializeAuth() {
         responseMode: 'query', checkLoginIframe: false, messageReceiveTimeout: 30000, locale: locale.value,
       });
       identitySession.value = authenticated;
-      if (authenticated) await refreshSession();
+      if (authenticated) {
+        onStatus?.('Đang tải hồ sơ tài khoản…');
+        await refreshSession();
+      }
       if (!authenticated && !isDesktopApp) {
+        onStatus?.('Đang chuyển đến trang đăng nhập…');
         // Start the browser flow before showing the welcome card so its forms
         // and the authentication cookies belong to the same Keycloak origin.
         const target = new URL(await keycloak.createLoginUrl({ locale: locale.value }));

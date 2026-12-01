@@ -22,11 +22,37 @@
         document.documentElement.style.colorScheme = theme;
       })();
     </script>
-    <style>html{background:#f6f3ec;color:#1c1917}html[data-theme="dark"]{background:#141312;color:#f2ede4}</style>
+    <style>
+      html,body{margin:0;background:#f6f3ec;color:#1c1917;font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif}
+      html[data-theme="dark"],html[data-theme="dark"] body{background:#141312;color:#f2ede4}
+      .boot-screen{--boot-surface:#fdfcf9;--boot-line:#e2dcd0;--boot-ink:#1c1917;--boot-muted:#665e56;--boot-accent:#b43424;--boot-soft:#faeae7;--boot-shadow:0 12px 32px rgb(28 25 23 / 8%);min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 24% 30%,var(--boot-soft),transparent 58%),#f6f3ec}
+      html[data-theme="dark"] .boot-screen{--boot-surface:#1b1918;--boot-line:#2d2926;--boot-ink:#f2ede4;--boot-muted:#9a9287;--boot-accent:#e56b58;--boot-soft:#2c1b18;--boot-shadow:0 16px 40px rgb(0 0 0 / 48%);background:radial-gradient(ellipse at 24% 30%,var(--boot-soft),transparent 58%),#141312}
+      .boot-card{width:min(400px,calc(100vw - 32px));padding:28px;box-sizing:border-box;border:1px solid var(--boot-line);border-radius:16px;background:var(--boot-surface);box-shadow:var(--boot-shadow)}
+      .boot-brand{display:flex;align-items:center;gap:12px;margin:0 0 20px;color:var(--boot-ink);font-size:18px;font-weight:600;letter-spacing:-0.02em}
+      .boot-brand img{display:block;width:36px;height:36px;flex-shrink:0}
+      .boot-status{margin:0 0 12px;color:var(--boot-ink);font-size:14px;font-weight:500;line-height:1.5}
+      .boot-track{position:relative;height:4px;overflow:hidden;border-radius:999px;background:var(--boot-soft)}
+      .boot-bar{position:absolute;inset-block:0;left:0;width:40%;border-radius:999px;background:var(--boot-accent);animation:boot-slide 1.4s cubic-bezier(.4,0,.2,1) infinite}
+      .boot-hint{margin:14px 0 0;color:var(--boot-muted);font-size:12px;line-height:1.6}
+      @keyframes boot-slide{0%{transform:translateX(-110%)}100%{transform:translateX(275%)}}
+      @media (prefers-reduced-motion:reduce){.boot-bar{width:60%;animation:none}}
+    </style>
     <title>Text2Speech — Tạo giọng nói</title>
   </head>
   <body>
-    <div id="app"><p role="status" style="padding: 24px; text-align: center;">Đang tải ứng dụng…</p></div>
+    <div id="app">
+      <div class="boot-screen">
+        <div class="boot-card">
+          <div class="boot-brand">
+            <img src="/favicon.svg" alt="" width="36" height="36">
+            <span>Text2Speech</span>
+          </div>
+          <p class="boot-status" role="status" aria-live="polite">Đang tải ứng dụng…</p>
+          <div class="boot-track" aria-hidden="true"><span class="boot-bar"></span></div>
+          <p id="boot-hint" class="boot-hint" hidden>Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -12,9 +12,11 @@ initializeTheme();
 initializeLocale();
 
 let mounted = false;
+let hintTimer;
 async function mountApp() {
   if (mounted) return;
   mounted = true;
+  clearTimeout(hintTimer);
   const { default: router } = await import('./router');
   const app = createApp(App);
   app.config.globalProperties.$t = translate;
@@ -22,10 +24,22 @@ async function mountApp() {
   app.use(router).mount('#app');
 }
 
+function updateBootStatus(messageKey) {
+  const statusEl = document.querySelector('#app [role="status"]');
+  if (statusEl) statusEl.textContent = translate(messageKey);
+}
+
 // Process OIDC callback before Vue Router reads the current URL.
-const statusEl = document.querySelector('#app [role="status"]');
-if (statusEl) statusEl.textContent = translate('Đang kết nối dịch vụ đăng nhập…');
-const redirecting = await initializeAuth();
+updateBootStatus('Đang kết nối dịch vụ đăng nhập…');
+hintTimer = setTimeout(() => {
+  if (mounted) return;
+  const hintEl = document.querySelector('#app #boot-hint');
+  if (hintEl) {
+    hintEl.textContent = translate('Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.');
+    hintEl.hidden = false;
+  }
+}, 4000);
+const redirecting = await initializeAuth(updateBootStatus);
 if (!redirecting) {
   await mountApp();
 } else {

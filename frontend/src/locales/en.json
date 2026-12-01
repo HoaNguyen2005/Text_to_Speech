@@ -1000,5 +1000,9 @@
   "Chào mừng trở lại": "Welcome back",
   "Đăng ký thành công": "Registration complete",
   "Tài khoản của {0} đã sẵn sàng. Bạn có thể bắt đầu tạo bài giảng hoặc sách nói ngay bây giờ.": "Your account ({0}) is ready. You can start creating lectures or audiobooks right away.",
-  "Xin chào {0}. Không gian làm việc của bạn đã sẵn sàng.": "Hello {0}. Your studio workspace is ready."
+  "Xin chào {0}. Không gian làm việc của bạn đã sẵn sàng.": "Hello {0}. Your studio workspace is ready.",
+  "Đang tải ứng dụng…": "Loading application…",
+  "Đang tải hồ sơ tài khoản…": "Loading your account profile…",
+  "Đang chuyển đến trang đăng nhập…": "Redirecting to sign in…",
+  "Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.": "The server is waking up from idle. Please wait a moment."
 }
