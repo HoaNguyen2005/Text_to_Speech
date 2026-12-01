@@ -27,15 +27,19 @@
       html[data-theme="dark"],html[data-theme="dark"] body{background:#141312;color:#f2ede4}
       .boot-screen{--boot-surface:#fdfcf9;--boot-line:#e2dcd0;--boot-ink:#1c1917;--boot-muted:#665e56;--boot-accent:#b43424;--boot-soft:#faeae7;--boot-shadow:0 12px 32px rgb(28 25 23 / 8%);min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 24% 30%,var(--boot-soft),transparent 58%),#f6f3ec}
       html[data-theme="dark"] .boot-screen{--boot-surface:#1b1918;--boot-line:#2d2926;--boot-ink:#f2ede4;--boot-muted:#9a9287;--boot-accent:#e56b58;--boot-soft:#2c1b18;--boot-shadow:0 16px 40px rgb(0 0 0 / 48%);background:radial-gradient(ellipse at 24% 30%,var(--boot-soft),transparent 58%),#141312}
-      .boot-card{width:min(400px,calc(100vw - 32px));padding:28px;box-sizing:border-box;border:1px solid var(--boot-line);border-radius:16px;background:var(--boot-surface);box-shadow:var(--boot-shadow)}
-      .boot-brand{display:flex;align-items:center;gap:12px;margin:0 0 20px;color:var(--boot-ink);font-size:18px;font-weight:600;letter-spacing:-0.02em}
-      .boot-brand img{display:block;width:36px;height:36px;flex-shrink:0}
-      .boot-status{margin:0 0 12px;color:var(--boot-ink);font-size:14px;font-weight:500;line-height:1.5}
-      .boot-track{position:relative;height:4px;overflow:hidden;border-radius:999px;background:var(--boot-soft)}
-      .boot-bar{position:absolute;inset-block:0;left:0;width:40%;border-radius:999px;background:var(--boot-accent);animation:boot-slide 1.4s cubic-bezier(.4,0,.2,1) infinite}
-      .boot-hint{margin:14px 0 0;color:var(--boot-muted);font-size:12px;line-height:1.6}
-      @keyframes boot-slide{0%{transform:translateX(-110%)}100%{transform:translateX(275%)}}
-      @media (prefers-reduced-motion:reduce){.boot-bar{width:60%;animation:none}}
+      .boot-card{width:min(380px,calc(100vw - 32px));padding:32px 28px 28px;box-sizing:border-box;border:1px solid var(--boot-line);border-radius:16px;background:var(--boot-surface);box-shadow:var(--boot-shadow);display:flex;flex-direction:column;align-items:center;text-align:center}
+      .boot-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 22px;color:var(--boot-ink);font-size:18px;font-weight:600;letter-spacing:-0.02em}
+      .boot-brand img{display:block;width:32px;height:32px;flex-shrink:0}
+      .boot-ring{position:relative;width:104px;height:104px;margin:0 0 22px;flex-shrink:0}
+      .boot-ring::before{content:'';position:absolute;inset:18px;border-radius:50%;border:1px solid var(--boot-line);opacity:.65}
+      .boot-ring-rotor{position:absolute;inset:0;animation:boot-spin 12s linear infinite}
+      .boot-ring-rotor span{position:absolute;top:0;left:50%;width:3px;height:52px;margin-left:-1.5px;transform-origin:50% 100%;transform:rotate(calc(var(--i) * 12deg))}
+      .boot-ring-rotor span::before{content:'';position:absolute;left:0;right:0;bottom:28px;height:22px;border-radius:999px;background:var(--boot-accent);transform-origin:50% 73%;animation:boot-wave 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .08s - 2.4s)}
+      .boot-status{margin:0;color:var(--boot-ink);font-size:14px;font-weight:500;line-height:1.5}
+      .boot-hint{margin:12px 0 0;max-width:30ch;color:var(--boot-muted);font-size:12px;line-height:1.6}
+      @keyframes boot-spin{to{transform:rotate(360deg)}}
+      @keyframes boot-wave{0%,100%{transform:scaleY(.25);opacity:.38}14%{transform:scaleY(1);opacity:1}28%{transform:scaleY(.34);opacity:.48}47%{transform:scaleY(.76);opacity:.82}63%{transform:scaleY(.25);opacity:.38}79%{transform:scaleY(.88);opacity:.92}92%{transform:scaleY(.3);opacity:.44}}
+      @media (prefers-reduced-motion:reduce){.boot-ring-rotor,.boot-ring-rotor span::before{animation:none}.boot-ring-rotor span::before{transform:scaleY(.45);opacity:.65}.boot-ring-rotor span:nth-child(3n)::before{transform:scaleY(.88);opacity:.95}.boot-ring-rotor span:nth-child(5n)::before{transform:scaleY(.68);opacity:.8}}
     </style>
     <title>Text2Speech — Tạo giọng nói</title>
   </head>
@@ -44,11 +48,17 @@
       <div class="boot-screen">
         <div class="boot-card">
           <div class="boot-brand">
-            <img src="/favicon.svg" alt="" width="36" height="36">
+            <img src="/favicon.svg" alt="" width="32" height="32">
             <span>Text2Speech</span>
           </div>
+          <div class="boot-ring" aria-hidden="true">
+            <div class="boot-ring-rotor">
+              <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span>
+              <span style="--i:10"></span><span style="--i:11"></span><span style="--i:12"></span><span style="--i:13"></span><span style="--i:14"></span><span style="--i:15"></span><span style="--i:16"></span><span style="--i:17"></span><span style="--i:18"></span><span style="--i:19"></span>
+              <span style="--i:20"></span><span style="--i:21"></span><span style="--i:22"></span><span style="--i:23"></span><span style="--i:24"></span><span style="--i:25"></span><span style="--i:26"></span><span style="--i:27"></span><span style="--i:28"></span><span style="--i:29"></span>
+            </div>
+          </div>
           <p class="boot-status" role="status" aria-live="polite">Đang tải ứng dụng…</p>
-          <div class="boot-track" aria-hidden="true"><span class="boot-bar"></span></div>
           <p id="boot-hint" class="boot-hint" hidden>Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.</p>
         </div>
       </div>
