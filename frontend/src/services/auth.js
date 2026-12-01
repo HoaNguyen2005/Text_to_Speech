@@ -96,12 +96,13 @@ export async function refreshSession() {
   welcomeUser(data.user, data.account_created === true);
   return session.value;
 }
-export function initializeAuth() {
+export function initializeAuth(onStatus) {
   if (keycloak.authenticated) return initialized ?? Promise.resolve(false);
   if (!initialized) initialized = (async () => {
     let redirecting = false;
     authLoading.value = true;
     authError.value = '';
+    onStatus?.('Đang kết nối dịch vụ đăng nhập…');
     clearLegacyStorage();
     try {
       // Wake both services before the browser submits credentials or exchanges an authorization code.
@@ -116,8 +117,12 @@ export function initializeAuth() {
         responseMode: 'query', checkLoginIframe: false, messageReceiveTimeout: 10000, locale: locale.value,
       });
       identitySession.value = authenticated;
-      if (authenticated) await loadSignedInProfile(backend);
+      if (authenticated) {
+        onStatus?.('Đang tải hồ sơ tài khoản…');
+        await loadSignedInProfile(backend);
+      }
       if (!authenticated) {
+        onStatus?.('Đang chuyển đến trang đăng nhập…');
         // Start the browser flow before showing the welcome card so its forms
         // and the authentication cookies belong to the same Keycloak origin.
         const target = new URL(await keycloak.createLoginUrl({ locale: locale.value }));
