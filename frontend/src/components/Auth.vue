@@ -81,7 +81,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
         <h2 id="account-title">{{ $t("Bắt đầu sáng tạo") }}</h2>
         <p class="account-description">{{ $t("Đăng nhập để tạo bài giảng, khám phá giọng đọc và tiếp tục những nội dung của bạn.") }}</p>
         <div v-if="authLoading" class="account-status" role="status">
-          <span class="status-spinner" aria-hidden="true"></span>{{ $t("Đang kết nối dịch vụ đăng nhập…") }} </div>
+          <LoadingRing />{{ $t("Đang kết nối dịch vụ đăng nhập…") }} </div>
         <div class="account-actions">
           <button type="button" class="account-button account-button-primary" :disabled="authLoading" @click="$emit('login')">
             <span>{{ $t("Đăng nhập") }}</span>
@@ -182,14 +182,12 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
 .account-note svg { width: 13px; height: 13px; flex-shrink: 0; }
 .account-status, .account-error { margin-top: 20px; padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.7; }
 .account-status { display: flex; align-items: center; gap: 9px; background: var(--accent-soft); color: var(--accent); }
-.status-spinner { width: 14px; height: 14px; flex-shrink: 0; border: 2px solid var(--accent-line); border-top-color: var(--accent); border-radius: 50%; animation: status-spin .8s linear infinite; }
 .account-error { background: var(--danger-bg); color: var(--danger); overflow-wrap: anywhere; }
 .account-recovery { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; }
 .account-recovery button { min-height: 44px; padding: 10px 12px; border: 0; background: transparent; color: var(--text-body); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 button:disabled { opacity: .6; cursor: wait; }
 .welcome-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 20px 0 max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
-@keyframes status-spin { to { transform: rotate(360deg); } }
 @media (max-width: 1050px) {
   .welcome-page { padding: 0 32px; }
   .welcome-main { gap: 40px; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
@@ -234,6 +232,5 @@ button:disabled { opacity: .6; cursor: wait; }
 }
 @media (prefers-reduced-motion: reduce) {
   .account-button { transition: none; }
-  .status-spinner { animation: none; }
 }
 </style>

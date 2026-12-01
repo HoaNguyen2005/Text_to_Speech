@@ -103,7 +103,7 @@ async function handleWarmup() {
     </button>
 
     <div v-if="showBanner" class="desktop-progress-pill" role="status">
-      <span class="spinner" aria-hidden="true"></span>
+      <LoadingRing />
       <span>
         {{
           setup.running
@@ -170,7 +170,7 @@ async function handleWarmup() {
               <UiIcon name="refresh" />{{ $t('Đánh thức Cloud') }}
             </button>
             <button v-if="isDesktop" type="button" class="btn primary small" :disabled="restarting" @click="handleRestart">
-              <span v-if="restarting" class="spinner" aria-hidden="true"></span>
+              <LoadingRing v-if="restarting" />
               <UiIcon v-else name="refresh" />
               {{ $t('Khởi động lại Engine') }}
             </button>

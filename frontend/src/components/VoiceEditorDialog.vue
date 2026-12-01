@@ -54,7 +54,7 @@ onBeforeUnmount(()=>dialog.value?.close());
         <div v-if="!voice" class="field"><label for="voice-edit-file">{{ $t('File âm thanh mẫu') }}</label><input id="voice-edit-file" :key="uploadKey" class="input" type="file" accept=".wav,.mp3,.m4a,.flac,.ogg,.webm" required @change="file=$event.target.files[0]||null" /><small>{{ $t('Khuyên dùng 15–60 giây giọng đọc liên tục, rõ chữ, không nhạc nền hoặc tiếng vang (WAV, MP3, M4A · tối đa 50 MB).') }}</small></div>
       </fieldset>
       <p v-if="message" class="notice error" role="alert">{{ $t(message) }}</p>
-      <footer><button type="button" class="btn" :disabled="saving" @click="close">{{ $t('Hủy') }}</button><button type="submit" class="btn primary" :disabled="saving"><span v-if="saving" class="spinner" />{{ $t(saving?'Đang lưu…':'Lưu thay đổi') }}</button></footer>
+      <footer><button type="button" class="btn" :disabled="saving" @click="close">{{ $t('Hủy') }}</button><button type="submit" class="btn primary" :disabled="saving"><LoadingRing v-if="saving" />{{ $t(saving?'Đang lưu…':'Lưu thay đổi') }}</button></footer>
     </form>
   </dialog></Teleport>
 </template>

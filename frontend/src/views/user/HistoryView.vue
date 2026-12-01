@@ -102,7 +102,7 @@ onMounted(fetchHistory);
   <StudioBanner :title="$t('Lịch sử âm thanh')" icon="headphones" :eyebrow="$t('Thư viện cá nhân')" :description="$t('Nghe lại các bản âm thanh và sách nói bạn đã tạo.')">
     <router-link to="/" class="btn primary"><UiIcon name="plus" />{{ $t("Tạo giọng nói") }}</router-link>
   </StudioBanner>
-  <div v-if="loading" class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{{ $t("Đang tải thư viện của bạn…") }}</div>
+  <div v-if="loading" class="notice" role="status"><LoadingRing />{{ $t("Đang tải thư viện của bạn…") }}</div>
   <div v-else-if="errorMessage"><button type="button" class="btn small" @click="fetchHistory"><UiIcon name="refresh" />{{ $t("Thử lại") }}</button></div>
   <section v-else-if="!history.length" class="panel empty-state"><div class="empty-icon"><UiIcon name="headphones" /></div><h2>{{ $t("Thư viện đang chờ câu chuyện đầu tiên") }}</h2><p>{{ $t("Tạo bản âm thanh hoặc sách nói để nghe lại tại đây.") }}</p><router-link to="/" class="btn primary">{{ $t("Bắt đầu sáng tạo") }}<UiIcon name="arrow" /></router-link></section>
   <template v-else>
@@ -147,7 +147,7 @@ onMounted(fetchHistory);
             :disabled="deletingId === item._id"
             @click="deleteItem(item)"
           >
-            <span v-if="deletingId === item._id" class="spinner" aria-hidden="true" />
+            <LoadingRing v-if="deletingId === item._id" />
             <UiIcon v-else name="trash" />
             {{ $t('Xóa') }}
           </button>

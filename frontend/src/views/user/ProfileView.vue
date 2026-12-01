@@ -73,7 +73,7 @@ onMounted(load);
 </script>
 <template>
   <StudioBanner :title="$t('Thông tin cá nhân')" icon="user" :eyebrow="$t('Tài khoản của bạn')" :description="$t('Cập nhật hồ sơ và quản lý tài khoản của bạn.')" />
-  <div v-if="loading" class="notice" role="status"><span class="spinner" />{{ $t('Đang tải…') }}</div>
+  <div v-if="loading" class="notice" role="status"><LoadingRing />{{ $t('Đang tải…') }}</div>
   <button v-else-if="failed" type="button" class="btn" @click="load">{{ $t('Tải lại') }}</button>
   <div v-else class="profile-grid">
     <section class="panel"><div class="panel-heading"><h2><UiIcon name="user" />{{ $t('Hồ sơ của tôi') }}</h2></div>
@@ -97,7 +97,7 @@ onMounted(load);
         <div class="field"><label for="profile-name">{{ $t('Họ và tên') }}</label><input id="profile-name" v-model="form.fullName" class="input" required maxlength="200" autocomplete="name" /></div>
         <div class="field"><label for="profile-gender">{{ $t('Giới tính') }}</label><select id="profile-gender" v-model="form.gender" class="input"><option value="male">{{ $t('Nam') }}</option><option value="female">{{ $t('Nữ') }}</option><option value="other">{{ $t('Khác') }}</option></select></div>
         <div class="field"><label for="profile-email">Email</label><input id="profile-email" :value="session.user.email" class="input" readonly type="email" /></div>
-      </fieldset><button type="submit" class="btn primary" :disabled="saving||!form.fullName.trim()"><span v-if="saving" class="spinner" /><UiIcon v-else name="check" />{{ $t(saving?'Đang lưu…':'Lưu thay đổi') }}</button></form>
+      </fieldset><button type="submit" class="btn primary" :disabled="saving||!form.fullName.trim()"><LoadingRing v-if="saving" /><UiIcon v-else name="check" />{{ $t(saving?'Đang lưu…':'Lưu thay đổi') }}</button></form>
     </section>
     <div class="studio-stack">
       <section class="panel" :class="'tier-panel-' + tierClass">

@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
                 <span class="voice-avatar voice-row-avatar has-orb" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
                   <VoiceOrbAvatar :seed="keyOf(voice)" :playing="playing === keyOf(voice)" />
                   <span class="voice-avatar-play">
-                    <span v-if="preparing === keyOf(voice)" class="spinner" />
+                    <LoadingRing v-if="preparing === keyOf(voice)" />
                     <UiIcon v-else :name="playing === keyOf(voice) ? 'pause' : 'play'" />
                   </span>
                 </span>
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
               :aria-label="playing === keyOf(activePreviewVoice) || preparing === keyOf(activePreviewVoice) ? $t('Dừng') : $t('Nghe mẫu')"
               @click="play(activePreviewVoice)"
             >
-              <span v-if="preparing === keyOf(activePreviewVoice)" class="spinner" />
+              <LoadingRing v-if="preparing === keyOf(activePreviewVoice)" />
               <UiIcon v-else :name="playing === keyOf(activePreviewVoice) ? 'pause' : 'play'" />
             </button>
             <span class="voice-player-orb" aria-hidden="true">
@@ -951,11 +951,9 @@ onBeforeUnmount(() => {
   width: 15px;
   height: 15px;
 }
-.voice-avatar-play .spinner {
-  width: 14px;
-  height: 14px;
-  border-color: rgb(255 255 255 / 35%);
-  border-top-color: currentColor;
+.voice-avatar-play .loading-ring {
+  width: 22px;
+  height: 22px;
 }
 .voice-row-avatar .avatar-tier-spark {
   z-index: 2;
@@ -1208,9 +1206,9 @@ onBeforeUnmount(() => {
   width: 14px;
   height: 14px;
 }
-.voice-player-toggle .spinner {
-  width: 13px;
-  height: 13px;
+.voice-player-toggle .loading-ring {
+  width: 17px;
+  height: 17px;
 }
 .voice-player-label {
   font-size: 12px;
