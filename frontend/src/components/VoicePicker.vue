@@ -5,6 +5,7 @@ import { session, refreshSession } from '@/services/auth';
 import { notify, confirmAction } from '@/composables/useNotifications';
 import UiIcon from './UiIcon.vue';
 import VoiceEditorDialog from './VoiceEditorDialog.vue';
+import VoiceOrbAvatar from './VoiceOrbAvatar.vue';
 import { openUpgrade } from '@/composables/useAccountTier';
 import { getVoiceNation } from '@/constants/voiceNations';
 
@@ -65,7 +66,6 @@ const filtered = computed(() => {
   );
 });
 
-const initials = name => (name || '').trim().split(/\s+/u).slice(-2).map(w => w[0]).join('').toUpperCase();
 const formatSeconds = value => {
   const total = Math.max(0, Math.floor(Number(value) || 0));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
@@ -233,8 +233,15 @@ onBeforeUnmount(() => {
     aria-haspopup="dialog"
     @click="opened = true"
   >
-    <span class="voice-avatar" :class="chosenTier !== 'free' ? `avatar-tier-${chosenTier}` : ''">
-      <UiIcon name="wave" />
+    <span
+      class="voice-avatar"
+      :class="[
+        { 'has-orb': Boolean(chosen && !loading) },
+        chosenTier !== 'free' ? `avatar-tier-${chosenTier}` : ''
+      ]"
+    >
+      <VoiceOrbAvatar v-if="chosen && !loading" :seed="keyOf(chosen)" />
+      <UiIcon v-else name="wave" />
     </span>
     <span class="voice-trigger-body">
       <span class="voice-trigger-main">
@@ -347,7 +354,8 @@ onBeforeUnmount(() => {
                 {
                   'is-admin': admin,
                   selected: !manage && keyOf(voice) === modelValue,
-                  playing: playing === keyOf(voice) || preparing === keyOf(voice),
+                  playing: playing === keyOf(voice),
+                  preparing: preparing === keyOf(voice),
                   locked: voice.usable === false
                 },
                 tierOf(voice) !== 'free' ? `row-tier-${tierOf(voice)}` : ''
@@ -361,8 +369,8 @@ onBeforeUnmount(() => {
                 :aria-label="$t('Nghe mẫu {0}', [voice.name])"
                 @click.stop="play(voice)"
               >
-                <span class="voice-avatar voice-row-avatar" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
-                  <span class="voice-avatar-initials">{{ initials(voice.name) }}</span>
+                <span class="voice-avatar voice-row-avatar has-orb" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
+                  <VoiceOrbAvatar :seed="keyOf(voice)" :playing="playing === keyOf(voice)" />
                   <span class="voice-avatar-play">
                     <span v-if="preparing === keyOf(voice)" class="spinner" />
                     <UiIcon v-else :name="playing === keyOf(voice) ? 'pause' : 'play'" />
@@ -499,6 +507,9 @@ onBeforeUnmount(() => {
               <span v-if="preparing === keyOf(activePreviewVoice)" class="spinner" />
               <UiIcon v-else :name="playing === keyOf(activePreviewVoice) ? 'pause' : 'play'" />
             </button>
+            <span class="voice-player-orb" aria-hidden="true">
+              <VoiceOrbAvatar :seed="keyOf(activePreviewVoice)" :playing="playing === keyOf(activePreviewVoice)" />
+            </span>
             <span class="voice-player-label">{{ $t('Đang nghe thử') }}:</span>
             <span class="voice-name-frame" :class="tierOf(activePreviewVoice) !== 'free' ? `is-${tierOf(activePreviewVoice)}` : ''">
               <strong class="voice-player-name" :class="tierOf(activePreviewVoice) !== 'free' ? `tier-text-${tierOf(activePreviewVoice)}` : ''">
@@ -599,6 +610,10 @@ onBeforeUnmount(() => {
   color: var(--accent);
   font-size: 12px;
   font-weight: 600;
+}
+.voice-avatar.has-orb {
+  padding: 0;
+  overflow: visible;
 }
 .voice-picker-trigger > .ui-icon {
   width: 17px;
@@ -901,7 +916,8 @@ onBeforeUnmount(() => {
   background: var(--accent-soft);
   border-color: var(--accent-line);
 }
-.voice-row.playing {
+.voice-row.playing,
+.voice-row.preparing {
   background: var(--surface-raised);
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent-line);
@@ -918,19 +934,17 @@ onBeforeUnmount(() => {
 .voice-row-avatar {
   overflow: visible;
 }
-.voice-avatar-initials {
-  transition: opacity .14s;
-}
 .voice-avatar-play {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: var(--canvas);
+  background: rgb(20 19 18 / 46%);
+  color: #ffffff;
+  backdrop-filter: blur(2px);
   opacity: 0;
-  transition: opacity .14s, transform .14s;
+  transition: opacity .15s, background-color .15s;
   z-index: 1;
 }
 .voice-avatar-play > .ui-icon {
@@ -946,19 +960,22 @@ onBeforeUnmount(() => {
 .voice-row-avatar .avatar-tier-spark {
   z-index: 2;
 }
-.voice-row:hover .voice-avatar-play,
-.voice-row:focus-within .voice-avatar-play,
-.voice-row.playing .voice-avatar-play {
+.voice-row.preparing .voice-avatar-play {
   opacity: 1;
+  background: rgb(20 19 18 / 54%);
 }
 .voice-row.playing .voice-avatar-play {
-  background: var(--accent);
+  opacity: 0;
+  background: rgb(20 19 18 / 44%);
   color: #ffffff;
 }
-.voice-row:hover .voice-avatar-initials,
-.voice-row:focus-within .voice-avatar-initials,
-.voice-row.playing .voice-avatar-initials {
-  opacity: 0;
+@media (hover: hover) {
+  .voice-row:hover .voice-avatar-play {
+    opacity: 1;
+  }
+}
+.voice-row:has(:focus-visible) .voice-avatar-play {
+  opacity: 1;
 }
 
 .voice-row-info {
@@ -1166,6 +1183,14 @@ onBeforeUnmount(() => {
   min-width: 0;
   flex: 1;
 }
+.voice-player-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
 .voice-player-toggle {
   width: 34px;
   height: 34px;
@@ -1230,13 +1255,6 @@ onBeforeUnmount(() => {
 }
 
 @media (hover: none), (pointer: coarse) {
-  .voice-avatar-play {
-    opacity: .9;
-    background: color-mix(in srgb, var(--ink) 80%, transparent);
-  }
-  .voice-avatar-initials {
-    opacity: 0;
-  }
   .voice-use-btn {
     opacity: 1;
     pointer-events: auto;
