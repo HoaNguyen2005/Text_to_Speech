@@ -9,6 +9,7 @@ import BookAttribution from '@/components/BookAttribution.vue';
 import BookDraftEditor from '@/components/BookDraftEditor.vue';
 import SpeechRateControl from '@/components/SpeechRateControl.vue';
 import VoicePicker from '@/components/VoicePicker.vue';
+import VoiceOrbAvatar from '@/components/VoiceOrbAvatar.vue';
 import AudioDownload from '@/components/AudioDownload.vue';
 import SubtitleDownload from '@/components/SubtitleDownload.vue';
 import SummaryDownload from '@/components/SummaryDownload.vue';
@@ -328,13 +329,17 @@ async function processBook() {
 }
 async function jobAction(action) {
   if (!selected.value || submitting.value) return;
+  const id = selected.value._id;
   submitting.value = true;
   errorMessage.value = '';
   try {
-    const response = await api.post(`/api/book-jobs/${selected.value._id}/${action}`, { revision: selected.value.draft_revision }, { timeout: 20000 });
-    ++selectionVersion;
-    selected.value = response.data;
-    notify(action === 'retry' ? 'Đã gửi yêu cầu tiếp tục từ phần đã lưu.' : 'Đã mở lại bản tóm tắt để chỉnh sửa.', { kind: 'success' });
+    const response = await api.post(`/api/book-jobs/${id}/${action}`, { revision: selected.value.draft_revision }, { timeout: 20000 });
+    if (disposed) return;
+    if (selected.value?._id === id) {
+      ++selectionVersion;
+      selected.value = response.data;
+    }
+    if (action !== 'cancel') notify(action === 'retry' ? 'Đã gửi yêu cầu tiếp tục từ phần đã lưu.' : 'Đã mở lại bản tóm tắt để chỉnh sửa.', { kind: 'success' });
     await refreshJobs();
   } catch (error) { errorMessage.value = error.response?.data?.error || 'Không thực hiện được thao tác.'; }
   finally { submitting.value = false; }
@@ -395,7 +400,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
           @dragover.prevent="dragging = !busy && !workspace"
           @dragleave.self="dragging = false"
           @drop.prevent="handleFileDrop"
-        ><UiIcon name="upload" /><h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3><p>{{ $t("Kéo thả hoặc chọn tài liệu, tối đa 30 MB và 1 triệu ký tự. PDF scan cần chuyển thành văn bản trước.") }}</p><button type="button" class="btn" :disabled="busy" @click="fileInput?.click()"><UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}</button></div>
+        ><UiIcon name="upload" /><h3>{{ sourceName || $t("Bắt đầu từ một cuốn sách") }}</h3><p>{{ $t("Kéo thả hoặc chọn tài liệu, tối đa 30 MB và {0} ký tự. PDF scan cần chuyển thành văn bản trước.", [maxChars.toLocaleString($locale)]) }}</p><button type="button" class="btn" :disabled="busy" @click="fileInput?.click()"><UiIcon name="plus" />{{ sourceName ? $t("Chọn tài liệu khác") : $t("Chọn tài liệu") }}</button></div>
         <div v-if="reading && fileStatus" class="notice book-file-feedback" role="status"><LoadingRing />{{ $t(fileStatus) }}</div>
         <div class="book-metadata-form">
           <div class="field"><label for="book-title">{{ $t("Tên sách / tài liệu") }} <span aria-hidden="true">*</span></label><input id="book-title" v-model="bookTitle" class="input" maxlength="200" required :disabled="busy" :placeholder="$t('Nhập đúng tên tác phẩm')" /></div>
@@ -410,7 +415,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
       <section v-if="selected" class="panel" aria-labelledby="book-progress-title">
         <div class="panel-heading"><h2 id="book-progress-title"><UiIcon name="book" />{{ selected.title }}</h2><span class="pill" :class="{ green: selected.status === 'completed', purple: active(selected) }">{{ $t(statusLabel(selected)) }}</span></div>
         <div class="result-meta"><span class="pill">{{ $t("Mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span><span v-if="selected.selected_voice?.origin" class="pill">{{ $t(selected.selected_voice.origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span><span class="text-muted">{{ formatDate(selected.createdAt) }}</span></div>
-        <p v-if="selected.selected_voice?.name || selected.result?.voice" class="text-muted">{{ $t("Giọng sử dụng:") }} <span class="voice-name-frame" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''"><strong :class="voiceTierClass(selected.selected_voice) ? `tier-text-${voiceTierClass(selected.selected_voice)}` : ''">{{ selected.selected_voice?.name || selected.result.voice }}</strong></span></p>
+        <p v-if="selected.selected_voice?.name || selected.result?.voice" class="text-muted book-voice-line">{{ $t("Giọng sử dụng:") }} <span class="voice-name-frame" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''"><span v-if="selected.selected_voice?.voice_id || selected.result?.voice" class="inline-voice-orb" :class="voiceTierClass(selected.selected_voice) ? `is-${voiceTierClass(selected.selected_voice)}` : ''"><VoiceOrbAvatar :seed="selected.selected_voice?.voice_id || selected.result?.voice" /></span><strong :class="voiceTierClass(selected.selected_voice) ? `tier-text-${voiceTierClass(selected.selected_voice)}` : ''">{{ selected.selected_voice?.name || selected.result.voice }}</strong></span></p>
         <BookAttribution :metadata="selected.result?.book_metadata || selected.book_metadata" :fallback-title="selected.title" />
         <p v-if="selected.result?.verification_method==='user'" class="text-muted">{{ $t('Người dùng tự duyệt') }}</p>
         <template v-if="active(selected)">
@@ -422,7 +427,8 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
           </div>
           <ol class="book-stages"><li v-for="(step, i) in steps" :key="step.label" :class="{ done: phaseIndex > i, current: phaseIndex === i }"><span>{{ phaseIndex > i ? '✓' : i + 1 }}</span>{{ $t(step.label) }}</li></ol>
           <p class="text-muted">{{ $t("Tiến độ được lưu theo từng phần. Tải lại hoặc rời trang không hủy yêu cầu.") }}</p>
-          <p v-if="selected.cancel_requested" class="notice">{{ $t("Đang chờ bước hiện tại kết thúc để hủy.") }}</p>
+          <p v-if="selected.cancel_requested" class="notice" role="status">{{ $t('Đang dừng yêu cầu. Tiến trình có thể cần chờ lượt xử lý hiện tại kết thúc.') }}</p>
+          <button v-else-if="selected.progress?.phase !== 'publishing'" type="button" class="btn small danger" :disabled="submitting" @click="jobAction('cancel')"><UiIcon name="close" />{{ $t('Hủy yêu cầu') }}</button>
         </template>
         <BookDraftEditor v-if="selected.status === 'review' && selected.draft?.sections" ref="draftEditor" :key="selected._id" :job="selected" :busy="submitting" simple-controls speech-target="#book-speech-settings" @updated="updateReviewedJob" @reload="selectJob(selected)" @duration-issue="handleDraftDurationIssue" />
         <div v-if="selected.status === 'review' && sourceDurationIssue" class="notice book-source-duration"><span>{{ $t('Nguồn quá ngắn cho thời lượng đã chọn. Hãy chọn lại thời lượng hoặc thêm nội dung nguồn rồi gửi yêu cầu mới.') }}</span><button type="button" class="btn small" :disabled="navigationLocked" @click="startNewSummary(sourceDurationIssue.max_minutes)">{{ $t('Tạo tóm tắt mới') }}</button></div>
@@ -439,7 +445,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         </div>
         <template v-if="selected.result">
           <div class="book-result-time"><UiIcon name="headphones" /><div><strong>{{ formatDuration(selected.result.duration_seconds) }}</strong><span>{{ $t("Thời lượng thực tế · mục tiêu") }} {{ selected.target_minutes }} {{ $t("phút") }}</span></div></div>
-          <div class="result-meta"><span class="pill purple">{{ selected.result.voice }}</span><span class="pill">{{ selected.result.genre }}</span></div>
+          <div v-if="selected.result.genre" class="result-meta"><span class="pill">{{ selected.result.genre }}</span></div>
           <p class="text-muted">{{ selected.result.reason }}</p><p v-if="selected.result.warning" class="notice">{{ $t(selected.result.warning) }}</p>
           <audio controls preload="none" :src="selected.result.audio_url" class="audio-player" :aria-label="$t('Sách nói đã tạo')"></audio>
           <div class="audio-actions">
@@ -500,7 +506,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         <div class="book-locked-config">
           <strong>{{ selected?.title || bookTitle }}</strong>
           <span>{{ selected?.target_minutes || targetMinutes }} {{ $t('phút') }} · {{ providerNames[selected?.selected_voice?.provider || ttsProvider] || providerNames.edge }}</span>
-          <span class="voice-name-frame" :class="selectedVoiceTier ? `is-${selectedVoiceTier}` : ''"><span :class="selectedVoiceTier ? `tier-text-${selectedVoiceTier}` : ''">{{ selected?.selected_voice?.name || chosenVoice?.name }}</span></span>
+          <span class="voice-name-frame" :class="selectedVoiceTier ? `is-${selectedVoiceTier}` : ''"><span v-if="selected?.selected_voice?.voice_id || chosenVoice?.voice_id" class="inline-voice-orb" :class="selectedVoiceTier ? `is-${selectedVoiceTier}` : ''"><VoiceOrbAvatar :seed="selected?.selected_voice?.voice_id || chosenVoice?.voice_id" /></span><span :class="selectedVoiceTier ? `tier-text-${selectedVoiceTier}` : ''">{{ selected?.selected_voice?.name || chosenVoice?.name }}</span></span>
         </div>
         <div id="book-speech-settings" />
         <p v-if="selected?.status === 'review'" class="book-review-hint">{{ $t('Chỉnh nội dung, nghe thử rồi duyệt tạo âm thanh.') }}</p>
@@ -518,6 +524,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
 </template>
 
 <style scoped>
+.book-voice-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .book-file-feedback { margin-top: 16px; overflow-wrap: anywhere; }
 .book-submitting { text-align:center;padding:48px 24px; }
 .book-submitting .loading-ring { margin: 0 auto 14px; }

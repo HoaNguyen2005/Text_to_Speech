@@ -24,7 +24,7 @@ export async function isLocalSynthesisReady() {
   }
 }
 
-export async function synthesizeLectureLocal(payload, { preview = false } = {}) {
+export async function synthesizeLectureLocal(payload, { preview = false, onProgress } = {}) {
   let plan;
   try {
     const { data } = await api.post('/api/speech/local-authorize', { ...payload, preview }, { timeout: 20000 });
@@ -36,11 +36,18 @@ export async function synthesizeLectureLocal(payload, { preview = false } = {}) 
 
   let synth;
   try {
-    synth = await window.desktopApp.synthesizeLocal({
-      jobId: plan.job_id,
-      parts: plan.parts,
-      preview,
-    });
+    synth = await window.desktopApp.synthesizeLocal(
+      {
+        jobId: plan.job_id,
+        parts: plan.parts,
+        preview,
+      },
+      (step) => {
+        if (typeof onProgress === 'function') {
+          onProgress({ stage: 'synthesizing', completed: step.current, total: step.total });
+        }
+      }
+    );
   } catch (error) {
     if (error?.message?.includes('LOCAL_ENGINE_UNAVAILABLE') || error?.message?.includes('Local Engine chưa sẵn sàng')) {
       error.localFallback = true;
@@ -51,6 +58,7 @@ export async function synthesizeLectureLocal(payload, { preview = false } = {}) 
   const audioBlob = base64ToBlob(synth.audioBase64, 'audio/mpeg');
   if (preview) return audioBlob;
 
+  if (typeof onProgress === 'function') onProgress({ stage: 'saving' });
   const form = new FormData();
   form.append('completion_token', plan.completion_token);
   form.append('timings', JSON.stringify(synth.timings));

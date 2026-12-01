@@ -5,6 +5,7 @@ import UiIcon from '@/components/UiIcon.vue';
 import StudioBanner from '@/components/StudioBanner.vue';
 import { getLocaleTag, translate } from '@/composables/useLocale';
 import BookAttribution from '@/components/BookAttribution.vue';
+import VoiceOrbAvatar from '@/components/VoiceOrbAvatar.vue';
 import AudioDownload from '@/components/AudioDownload.vue';
 import SubtitleDownload from '@/components/SubtitleDownload.vue';
 import SummaryDownload from '@/components/SummaryDownload.vue';
@@ -112,8 +113,14 @@ onMounted(fetchHistory);
       <article v-for="(item, index) in filteredHistory" :key="item._id" class="panel">
         <div class="history-topline"><div class="history-title"><UiIcon name="wave" /><h2>{{ item.title || $t("Bản âm thanh {0}", [String(index + 1).padStart(2, '0')]) }}</h2></div><span class="history-date"><UiIcon name="clock" />{{ formatDate(item.createdAt) }}</span></div>
         <div class="result-meta">
-          <span v-if="voiceTier(item)" class="voice-name-frame" :class="`is-${voiceTier(item)}`"><UiIcon name="mic" /><strong :class="`tier-text-${voiceTier(item)}`">{{ item.voice_name }}</strong></span>
-          <span v-else class="pill purple"><UiIcon name="mic" />{{ item.voice_name || $t('Giọng không còn thông tin') }}</span>
+          <span v-if="voiceTier(item)" class="voice-name-frame" :class="`is-${voiceTier(item)}`">
+            <span class="inline-voice-orb" :class="`is-${voiceTier(item)}`"><VoiceOrbAvatar :seed="item.teacher_id || item.voice_name" /></span>
+            <strong :class="`tier-text-${voiceTier(item)}`">{{ item.voice_name }}</strong>
+          </span>
+          <span v-else class="pill purple">
+            <span v-if="item.voice_name" class="inline-voice-orb"><VoiceOrbAvatar :seed="item.teacher_id || item.voice_name" /></span>
+            <UiIcon v-else name="mic" />{{ item.voice_name || $t('Giọng không còn thông tin') }}
+          </span>
           <span class="pill">{{ $t(styleNames[item.style_id] || item.style_id) }}</span>
           <span v-if="item.duration_seconds" class="pill"><UiIcon name="clock" />{{ durationLabel(item.duration_seconds) }}<template v-if="item.target_minutes"> {{ $t("· mục tiêu") }} {{ item.target_minutes }} {{ $t("phút") }}</template></span>
           <span v-if="item.speech_config?.voice_origin" class="pill">{{ $t(item.speech_config.voice_origin==='user'?'Giọng của bạn':'Giọng hệ thống') }}</span>

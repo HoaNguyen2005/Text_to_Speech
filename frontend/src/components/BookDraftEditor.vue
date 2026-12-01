@@ -133,7 +133,7 @@ defineExpose({ dirty, ratePercent, working });
     <SummaryDownload :title="job.title" :metadata="job.book_metadata" :introduction="job.draft.introduction || ''" :sections="job.draft.sections.map((section, i) => ({title: section.title, text: texts[i] ?? section.text}))" />
     <small class="text-muted">{{ $t('File tải xuống gồm nội dung đang chỉnh sửa, kể cả phần chưa lưu.') }}</small>
     <p class="notice">{{ $t('Thời lượng dự kiến: {0}. Bao gồm lời giới thiệu và khoảng nghỉ; thời lượng thực tế có thể khác.', [time(estimatedSeconds)]) }}</p>
-    <div v-if="durationMismatch" class="notice draft-duration-warning"><span>{{ $t('Mục tiêu {0} phút · bản hiện tại dự kiến {1}. Căn lại độ dài hoặc chấp nhận thời lượng này khi duyệt.', [job.target_minutes,time(estimatedSeconds)]) }}</span><button type="button" class="btn small" :disabled="locked || !valid" @click="run('fit')"><UiIcon name="clock" />{{ $t('Căn lại thời lượng') }}</button></div>
+    <div v-if="durationMismatch" class="notice draft-duration-warning"><span>{{ $t('Mục tiêu {0} phút · bản hiện tại dự kiến {1}. Căn lại độ dài hoặc chấp nhận thời lượng này khi duyệt.', [job.target_minutes,time(estimatedSeconds)]) }}</span><button type="button" class="btn small" :disabled="locked || !valid" @click="run('fit')"><LoadingRing v-if="working === 'fit'" /><UiIcon v-else name="clock" />{{ $t('Căn lại thời lượng') }}</button></div>
     <p v-if="job.draft.warning" class="text-muted">{{ $t(job.draft.warning) }}</p>
     <details v-if="job.draft.verification_notes?.length" class="draft-findings" open>
       <summary>{{ $t('Những điểm cần xem lại') }}</summary><ul><li v-for="(note, i) in job.draft.verification_notes" :key="i">{{ note }}</li></ul>
@@ -148,23 +148,23 @@ defineExpose({ dirty, ratePercent, working });
       <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :compact="!!speechTarget" :speed-only="simpleControls" :sections="texts.map((text,i)=>({text,title:job.draft.sections[i]?.title}))" :introduction="job.draft.introduction || ''" :style="job.draft.style" :provider="job.selected_voice?.provider||'edge'" :units-per-minute="job.draft.reading_rate?.units_per_minute || 300" :busy="locked" :rate-hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" auto-review />
     </Teleport>
     <p v-if="dirty" class="text-muted" role="status">{{ $t('Có chỉnh sửa chưa lưu. Các nút AI, nghe thử và tạo âm thanh sẽ lưu nội dung trước khi tiếp tục.') }}</p>
-    <div class="draft-actions"><button type="button" class="btn small" :disabled="locked || !dirty || !valid" @click="run('save')">{{ $t('Lưu chỉnh sửa') }}</button></div>
+    <div class="draft-actions"><button type="button" class="btn small" :disabled="locked || !dirty || !valid" @click="run('save')"><LoadingRing v-if="working === 'save'" />{{ $t('Lưu chỉnh sửa') }}</button></div>
     <fieldset class="draft-ai" :disabled="locked">
       <legend>{{ $t('Nhờ AI chỉnh nội dung') }}</legend>
       <p class="text-muted">{{ $t('AI chỉnh sửa: {0} / {1} lượt',[job.ai_revisions||0,limits.maxRevisions??$t('Không giới hạn')]) }}</p>
       <div class="field"><label for="draft-ai-scope">{{ $t('Phạm vi chỉnh sửa') }}</label><select id="draft-ai-scope" v-model.number="scope" class="input"><option :value="-1">{{ $t('Toàn bộ bản tóm tắt') }}</option><option v-for="(section, i) in job.draft.sections" :key="i" :value="i">{{ i + 1 }}. {{ section.title }}</option></select></div>
       <div class="field"><label for="draft-ai-instruction">{{ $t('Bạn muốn thay đổi điều gì?') }}</label><textarea id="draft-ai-instruction" v-model="instruction" class="input draft-instruction" maxlength="2000" :placeholder="$t('Ví dụ: viết dễ hiểu hơn, làm rõ quan hệ giữa các nhân vật, sửa phần chưa đúng với sách…')" /></div>
-      <button type="button" class="btn small" :disabled="locked || !valid || revisionLimitReached || instruction.trim().length < 5" @click="run('revise')"><UiIcon name="spark" />{{ $t('Yêu cầu AI chỉnh') }}</button>
+      <button type="button" class="btn small" :disabled="locked || !valid || revisionLimitReached || instruction.trim().length < 5" @click="run('revise')"><LoadingRing v-if="working === 'revise'" /><UiIcon v-else name="spark" />{{ $t('Yêu cầu AI chỉnh') }}</button>
     </fieldset>
     <button v-if="error" type="button" class="text-button" :disabled="locked" @click="emit('reload')">{{ $t('Tải lại bản mới') }}</button>
     <p v-if="estimatedSeconds >= 3600" class="notice error">{{ $t('Bản tóm tắt dự kiến đạt 1 giờ. Hãy rút gọn trước khi tạo âm thanh.') }}</p>
     <label v-if="canSelfApprove" class="draft-self-approve"><input v-model="selfApprove" type="checkbox" :disabled="locked" /><span>{{ $t('Tôi tự duyệt nội dung đã sửa, bỏ qua đối chiếu AI lại.') }}<small>{{ $t('Bản này sẽ được ghi là người dùng tự duyệt.') }}</small></span></label>
     <div class="draft-actions">
-      <button type="button" class="btn" :disabled="locked || !valid" @click="run('preview')"><UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button>
-      <button type="button" class="btn primary" :disabled="locked || !valid || estimatedSeconds >= 3600" @click="run('audio')"><UiIcon name="check" />{{ $t('Duyệt và tạo âm thanh') }}</button>
+      <button type="button" class="btn" :disabled="locked || !valid" @click="run('preview')"><LoadingRing v-if="working === 'preview'" /><UiIcon v-else name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button>
+      <button type="button" class="btn primary" :disabled="locked || !valid || estimatedSeconds >= 3600" @click="run('audio')"><LoadingRing v-if="working === 'audio'" /><UiIcon v-else name="check" />{{ $t('Duyệt và tạo âm thanh') }}</button>
     </div>
-    <p v-if="working" class="text-muted" role="status">{{ localProgress || $t('Đang lưu và gửi yêu cầu…') }}</p>
-    <p v-if="previewPending" class="notice" role="status">{{ $t('Đang tạo nghe thử riêng, không chờ hàng đợi sách.') }}</p>
+    <div v-if="working" class="notice" role="status"><LoadingRing />{{ localProgress || $t('Đang lưu và gửi yêu cầu…') }}</div>
+    <div v-if="previewPending" class="notice" role="status"><LoadingRing />{{ $t('Đang tạo nghe thử riêng, không chờ hàng đợi sách.') }}</div>
     <p v-else-if="job.draft.preview_request?.status==='failed'" class="text-muted">{{ $t(job.draft.preview_request.error) }}</p>
     <div v-if="job.draft.preview?.audio_url && !dirty" class="draft-preview"><p class="text-muted">{{ $t('Đoạn nghe thử · {0} · đúng giọng đã chọn', [time(Math.round(job.draft.preview.duration_seconds))]) }}</p><audio :key="job.draft.preview.audio_url" controls preload="none" :src="job.draft.preview.audio_url" class="audio-player" :aria-label="$t('Đoạn nghe thử sách nói')" /></div>
     <p class="text-muted draft-footnote">{{ $t('AI đối chiếu với các đoạn nguồn liên quan để hỗ trợ phát hiện sai sót. Bạn vẫn nên đọc lại bản tóm tắt trước khi duyệt.') }}</p>
@@ -189,7 +189,7 @@ defineExpose({ dirty, ratePercent, working });
 .draft-intro { margin: 16px 0; color: var(--muted); line-height: 1.8; overflow-wrap: anywhere; }
 .draft-preview { margin-top: 20px; }
 .draft-footnote { margin-top: 20px; }
-.draft-duration-warning { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--warning-bg);color:var(--warning); }
+.draft-duration-warning { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning) 35%,transparent);color:var(--warning); }
 .draft-self-approve { display:flex; align-items:flex-start; gap:10px; margin-top:20px; line-height:1.6; }
 .draft-self-approve input { margin-top:6px; accent-color:var(--accent); }
 .draft-self-approve small { display:block; color:var(--muted); font-weight:normal; }

@@ -50,6 +50,7 @@ const DRAFT_KEY = computed(() => `text2speech.lecture-draft.v1:${session.value?.
 const HANDOFF_KEY = 'text2speech.editor-handoff';
 let draftTimer;
 let disposed=false;
+let generationConnection;
 const speechBusy=computed(()=>loading.value||previewLoading.value);
 const estimatedDurationSeconds = computed(() => {
   if (!text.value.trim()) return 0;
@@ -95,10 +96,28 @@ watch(
     }, 400);
   }
 );
-onBeforeUnmount(()=>{disposed=true;clearTimeout(draftTimer);clearPreview();});
+onBeforeUnmount(()=>{disposed=true;clearTimeout(draftTimer);generationConnection?.abort();clearPreview();});
 const loading = ref(false);
 const resultAudioUrl = ref(null);
 const errorMessage = useFeedback('error');
+const generationProgress = ref(null);
+const generationError = ref('');
+const generationJobId = ref('');
+const cancelling = ref(false);
+const canCancelGeneration = computed(() => loading.value && generationJobId.value && ['synthesizing', 'merging'].includes(generationProgress.value?.stage));
+const stageLabels = {
+  preparing: 'Đang chuẩn bị cách đọc…',
+  synthesizing: 'Đã xử lý {0}/{1} đoạn âm thanh.',
+  merging: 'Đang ghép các đoạn âm thanh…',
+  saving: 'Đang lưu âm thanh và lịch sử.',
+  complete: 'Đã hoàn thành',
+  cancelled: 'Đã hủy tạo âm thanh.',
+};
+const generationPercent = computed(() => {
+  const progress = generationProgress.value;
+  if (progress?.stage === 'synthesizing') return Math.round(5 + 80 * progress.completed / progress.total);
+  return { merging: 90, saving: 96, complete: 100 }[progress?.stage] ?? 0;
+});
 
 const teachers = ref([]);
 const loadingVoices=ref(false),voicePicker=ref(null);
@@ -199,6 +218,20 @@ const fetchVoices = async () => {
   }finally{if(version===voiceRequest)loadingVoices.value=false;}
 };
 
+async function cancelGeneration() {
+  if (!canCancelGeneration.value || cancelling.value) return;
+  const id = generationJobId.value;
+  cancelling.value = true;
+  try {
+    await api.post(`/api/speech/lectures/${id}/cancel`, {}, { timeout: 15000 });
+  } catch (error) {
+    if (!disposed && generationJobId.value === id && loading.value) {
+      cancelling.value = false;
+      errorMessage.value = error.response?.data?.error || 'Chưa hủy được yêu cầu. Hãy thử lại.';
+    }
+  }
+}
+
 const generateLecture = async () => {
   if(speechBusy.value || readingFile.value)return;
   if(!chosenTeacher.value||loadingVoices.value)return;
@@ -215,40 +248,101 @@ const generateLecture = async () => {
   loading.value = true;
   errorMessage.value = '';
   resultAudioUrl.value = null;
+  generationProgress.value = { stage: 'preparing' };
+  generationError.value = '';
+  generationJobId.value = '';
+  cancelling.value = false;
+  generationConnection = new AbortController();
+
+  let unread = 0;
+  let finalEvent;
+  function readEvents(data) {
+    let end;
+    while ((end = data.indexOf('\n', unread)) !== -1) {
+      const line = data.slice(unread, end);
+      if (line.trim()) {
+        const event = JSON.parse(line);
+        if (event.type === 'progress') {
+          generationProgress.value = event.progress;
+          if (event.progress.job_id) generationJobId.value = event.progress.job_id;
+        } else if (['result', 'error', 'cancelled'].includes(event.type)) finalEvent = event;
+      }
+      unread = end + 1;
+    }
+  }
+
+  async function postServerLecture(requestPayload) {
+    const response = await api.post('/api/generate-lecture', requestPayload, {
+      adapter: 'xhr',
+      signal: generationConnection.signal,
+      headers: { Accept: 'application/x-ndjson' },
+      onDownloadProgress({ event }) {
+        const request = event?.target;
+        if (disposed || !request?.getResponseHeader('Content-Type')?.startsWith('application/x-ndjson')) return;
+        try { readEvents(request.responseText); } catch { /* The final response handles a malformed event. */ }
+      },
+    });
+    if (disposed) return null;
+    if (response.headers['content-type']?.startsWith('application/x-ndjson')) {
+      readEvents(response.data);
+      if (finalEvent?.type === 'cancelled') {
+        generationProgress.value = { stage: 'cancelled' };
+        return { handled: true };
+      }
+      if (finalEvent?.type === 'error') {
+        generationError.value = finalEvent.error;
+        return { handled: true };
+      }
+      return { result: finalEvent?.result };
+    }
+    return { result: response.data };
+  }
 
   try {
     const planned=await speechTools.value.ensurePlan();
+    if (disposed) return;
     const requestPayload = {
       text: text.value,
       teacher_id: chosenTeacher.value.voice_id,voice_mode:chosenTeacher.value.voice_mode,
       tts_provider:ttsProvider.value,
       style_id: styleId.value,speech:speechOptions.value,delivery:deliveries.value[0],speech_plan_hash:planned.hash
     };
-    let response;
+    let outcome;
     if (await isLocalSynthesisReady()) {
       try {
-        response = { data: await synthesizeLectureLocal(requestPayload, { preview: false }) };
+        outcome = {
+          result: await synthesizeLectureLocal(requestPayload, {
+            preview: false,
+            onProgress: (progress) => { if (!disposed) generationProgress.value = progress; },
+          }),
+        };
       } catch (err) {
         if (!err?.localFallback) throw err;
-        response = await api.post('/api/generate-lecture', requestPayload);
+        if (!disposed) generationProgress.value = { stage: 'preparing' };
+        outcome = await postServerLecture(requestPayload);
       }
     } else {
-      response = await api.post('/api/generate-lecture', requestPayload);
+      outcome = await postServerLecture(requestPayload);
     }
 
-    if (response.data.status === 'success') {
-      resultAudioUrl.value = response.data.audio_url;
-      subtitleUrl.value=response.data.subtitle_url||'';
-      resultHistoryId.value=response.data.history_id||'';
+    if (disposed || !outcome || outcome.handled) return;
+    const result = outcome.result;
+    if (result?.status === 'success') {
+      resultAudioUrl.value = result.audio_url;
+      subtitleUrl.value=result.subtitle_url||'';
+      resultHistoryId.value=result.history_id||'';
+      generationProgress.value = { stage: 'complete' };
       notify('Bản âm thanh đã được tạo và lưu vào thư viện.', { kind: 'success' });
     } else {
-      errorMessage.value = 'Có lỗi xảy ra từ máy chủ.';
+      generationError.value = 'Không nhận được kết quả tạo âm thanh.';
     }
   } catch (error) {
-    errorMessage.value = error.response?.data?.error || 'Không thể kết nối đến máy chủ.';
+    if (!disposed) generationError.value = error.response?.data?.error || (!error.isAxiosError ? error.message : '') || 'Không thể kết nối đến máy chủ.';
   } finally {
     loading.value = false;
-    refreshTier().catch(()=>{});
+    cancelling.value = false;
+    generationConnection = undefined;
+    if (!disposed) refreshTier().catch(()=>{});
   }
 };
 async function previewLecture(){
@@ -417,7 +511,6 @@ function handleFileDrop(event) {
       <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :sections="[{text,title:sourceName}]" :style="styleId" :provider="ttsProvider" :busy="speechBusy" auto-review />
       <div v-if="previewLoading" class="notice" role="status"><LoadingRing />{{ $t('Đang tạo đoạn nghe thử bằng giọng đã chọn…') }}</div>
       <section v-if="previewUrl" class="panel"><h2>{{ $t('Nghe thử tối đa 30 giây') }}</h2><audio controls :src="previewUrl" class="audio-player" /></section>
-      <div v-if="loading" class="notice" role="status"><LoadingRing />{{ $t("Đang tạo âm thanh. Nội dung dài có thể cần thêm thời gian.") }}</div>
       <section v-if="resultAudioUrl" class="panel" aria-labelledby="result-title">
         <div class="panel-heading"><h2 id="result-title"><UiIcon name="headphones" />{{ $t("Bản âm thanh của bạn") }}</h2><span class="pill green">{{ $t("Đã hoàn thành") }}</span></div>
         <audio controls :src="resultAudioUrl" class="audio-player" :aria-label="$t('Bản âm thanh vừa tạo')"></audio>
@@ -453,6 +546,19 @@ function handleFileDrop(event) {
           <div class="field"><label>{{ $t("Giọng đọc") }}</label><VoicePicker ref="voicePicker" v-model="teacherId" :voices="teachers" :provider="ttsProvider" :loading="loadingVoices" :disabled="speechBusy || providersLockedOut" @refresh="fetchVoices" /></div>
         </div>
         <div class="settings-actions"><button type="button" class="btn full" :disabled="speechBusy || readingFile || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false" @click="previewLecture"><UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button><button type="button" class="btn primary full" @click="generateLecture" :disabled="speechBusy || readingFile || loadingVoices || providersLockedOut || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false"><LoadingRing v-if="loading" /><UiIcon v-else name="wave" />{{ loading ? $t("Đang tạo âm thanh…") : $t("Tạo âm thanh") }}</button><p class="settings-hint">{{ $t("Kết quả được lưu trong lịch sử của bạn · Nhấn Ctrl+Enter để tạo nhanh.") }}</p></div>
+        <section v-if="generationProgress" class="lecture-progress" aria-labelledby="lecture-progress-title">
+          <div class="lecture-progress-heading">
+            <h3 id="lecture-progress-title">{{ $t('Tiến trình tạo âm thanh') }}</h3>
+            <strong aria-hidden="true">{{ generationPercent }}%</strong>
+          </div>
+          <div class="lecture-progress-track" role="progressbar" aria-labelledby="lecture-progress-title" :aria-valuenow="generationPercent" aria-valuemin="0" aria-valuemax="100">
+            <span :style="{ transform: `scaleX(${generationPercent / 100})` }" />
+          </div>
+          <p class="lecture-progress-status" :class="{ failed: generationError }" role="status">
+            {{ generationError ? $t(generationError) : cancelling ? $t('Đang dừng tạo âm thanh…') : $t(stageLabels[generationProgress.stage], [generationProgress.completed, generationProgress.total]) }}
+          </p>
+          <button v-if="canCancelGeneration" type="button" class="btn small danger" :disabled="cancelling" @click="cancelGeneration"><UiIcon name="close" />{{ $t('Hủy yêu cầu') }}</button>
+        </section>
       </section>
       <section class="panel helper-panel"><UiIcon name="mic" /><h3>{{ $t("Mang âm sắc của riêng bạn") }}</h3><p>{{ $t("Thêm bản ghi âm mẫu để tạo giọng đọc phù hợp với nội dung của bạn.") }}</p><button type="button" class="text-button" :disabled="speechBusy" @click="voicePicker.add()"><UiIcon name="plus" />{{ $t('Thêm giọng mới') }}</button></section>
     </aside>
@@ -462,4 +568,13 @@ function handleFileDrop(event) {
 <style scoped>
 .editor-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .editor-meta-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lecture-progress { display: grid; gap: 8px; margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
+.lecture-progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lecture-progress-heading h3 { margin: 0; font-size: 14px; }
+.lecture-progress-heading strong { color: var(--accent); font-size: 14px; font-variant-numeric: tabular-nums; }
+.lecture-progress-track { height: 8px; overflow: hidden; border-radius: 8px; background: var(--accent-soft); }
+.lecture-progress-track span { display: block; height: 100%; transform-origin: left; background: var(--accent); border-radius: inherit; transition: transform 220ms ease-out; }
+.lecture-progress-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.lecture-progress-status.failed { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .lecture-progress-track span { transition: none; } }
 </style>

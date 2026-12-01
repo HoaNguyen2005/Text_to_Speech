@@ -9,7 +9,12 @@ import UiIcon from './UiIcon.vue';
 const dialog=ref(null),catalog=ref(null),order=ref(null),plan=ref('gold'),cycle=ref('monthly'),busy=ref(false),error=ref(''),now=ref(Date.now());
 let timer,closed=false,inFlight=false,version=0;
 const selected=computed(()=>catalog.value?.plans.find(p=>p.plan_class===plan.value&&p.billing_cycle===cycle.value));
-const choices=computed(()=>['gold','diamond'].map(key=>catalog.value?.plans.find(p=>p.plan_class===key&&p.billing_cycle===cycle.value)).filter(Boolean));
+const planLabels={ free:'Free', gold:'Gold', diamond:'Diamond' };
+const choices=computed(()=>{
+  const paid = catalog.value?.plans.filter(item=>item.billing_cycle===cycle.value) || [];
+  const free = session.value?.tier_info?.catalog?.free;
+  return free ? [{plan_class:'free',limits:free}, ...paid] : paid;
+});
 const currentPlan=computed(()=>session.value?.tier_info?.effective_class||session.value?.user?.account_class||'free');
 function savingFor(key){
   const monthly=catalog.value?.plans.find(p=>p.plan_class===key&&p.billing_cycle==='monthly');
@@ -73,7 +78,7 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
     <dialog ref="dialog" class="upgrade-dialog" aria-labelledby="upgrade-title" aria-describedby="upgrade-description" @cancel.prevent="close" @click="e=>{if(e.target===dialog)close();}">
       <header class="upgrade-header">
         <div class="upgrade-heading">
-          <div class="upgrade-brand"><img class="upgrade-brand-icon" src="/favicon.svg" alt="" width="24" height="24" /><span>Text2Speech · {{ $t('Gói tài khoản') }}</span></div>
+          <div class="upgrade-brand"><img class="upgrade-brand-icon" src="/favicon.svg?v=4" alt="" width="24" height="24" /><span>Text2Speech · {{ $t('Gói tài khoản') }}</span></div>
           <h2 id="upgrade-title">{{ $t(order?'Thanh toán gói tài khoản':'Nâng cấp / Gia hạn gói') }}</h2>
           <p id="upgrade-description">{{ $t(order?'Kiểm tra thông tin và hoàn tất nâng cấp của bạn.':'Chọn gói phù hợp với cách bạn sáng tạo âm thanh.') }}</p>
         </div>
@@ -88,7 +93,7 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
             <span class="current-plan">
               {{ $t('Gói hiện tại') }}
               <span class="voice-name-frame" :class="currentPlan !== 'free' ? `is-${currentPlan}` : ''">
-                <strong :class="currentPlan !== 'free' ? `tier-text-${currentPlan}` : 'plan-free-pill'">{{ ({free:'Free',gold:'Gold',diamond:'Diamond'})[currentPlan] }}</strong>
+                <strong :class="currentPlan !== 'free' ? `tier-text-${currentPlan}` : 'plan-free-pill'">{{ planLabels[currentPlan] }}</strong>
               </span>
             </span>
             <fieldset class="billing-switch" :disabled="busy"><legend class="sr-only">{{ $t('Chu kỳ') }}</legend>
@@ -99,38 +104,45 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
           <p v-if="catalog.demo_prices" class="upgrade-notice upgrade-demo"><UiIcon name="clock" />{{ $t('Giá demo · Vẫn chuyển tiền thật qua ngân hàng.') }}</p>
 
           <fieldset class="upgrade-plans" :disabled="busy"><legend class="sr-only">{{ $t('Gói tài khoản') }}</legend>
-            <label v-for="item in choices" :key="item.plan_class" class="plan-card" :class="[item.plan_class, { selected: plan === item.plan_class }]">
-              <input v-model="plan" class="upgrade-radio" type="radio" name="upgrade-plan" :value="item.plan_class" :aria-label="item.plan_class==='gold'?'Gold':'Diamond'" />
+            <component :is="item.plan_class === 'free' ? 'article' : 'label'" v-for="item in choices" :key="item.plan_class" class="plan-card" :class="[item.plan_class, { selected: plan === item.plan_class }]">
+              <input v-if="item.plan_class !== 'free'" v-model="plan" class="upgrade-radio" type="radio" name="upgrade-plan" :value="item.plan_class" :aria-label="planLabels[item.plan_class]" />
               <span class="plan-card-top">
-                <span class="plan-icon" :class="`avatar-tier-${item.plan_class}`">
+                <span class="plan-icon" :class="item.plan_class !== 'free' ? `avatar-tier-${item.plan_class}` : ''">
                   <UiIcon :name="item.plan_class==='diamond'?'shield':'wave'" />
                 </span>
                 <span v-if="currentPlan===item.plan_class" class="plan-tag" :class="item.plan_class">{{ $t('Gói hiện tại') }}</span>
-                <span v-else class="plan-tag" :class="item.plan_class">{{ $t(item.plan_class==='gold'?'Sáng tạo mỗi ngày':'Cho nhu cầu chuyên sâu') }}</span>
+                <span v-else-if="item.plan_class !== 'free'" class="plan-tag" :class="item.plan_class">{{ $t(item.plan_class==='gold'?'Sáng tạo mỗi ngày':'Cho nhu cầu chuyên sâu') }}</span>
               </span>
               <span class="plan-name-wrap">
-                <span class="voice-name-frame" :class="`is-${item.plan_class}`">
-                  <span class="plan-name" :class="`tier-text-${item.plan_class}`">{{ item.plan_class==='gold'?'Gold':'Diamond' }}</span>
+                <span class="voice-name-frame" :class="item.plan_class !== 'free' ? `is-${item.plan_class}` : ''">
+                  <span class="plan-name" :class="item.plan_class !== 'free' ? `tier-text-${item.plan_class}` : ''">{{ planLabels[item.plan_class] }}</span>
                 </span>
               </span>
-              <span class="plan-description">{{ $t(item.plan_class==='gold'?'Thêm lượt tạo, thêm giọng đọc của riêng bạn.':'Nhiều nội dung hơn, thời lượng dài hơn.') }}</span>
-              <span class="plan-price"><strong :class="`tier-text-${item.plan_class}`">{{ money(item.amount_vnd) }}</strong><span>/ {{ $t(cycle==='yearly'?'năm':'tháng') }}</span></span>
-              <span class="plan-term"><span>{{ $t('Thanh toán một lần · {0} ngày',[item.duration_days]) }}</span><span v-if="cycle==='yearly'&&savingFor(item.plan_class)>0" class="plan-saving">{{ $t('Tiết kiệm {0}%',[savingFor(item.plan_class)]) }}</span></span>
+              <span v-if="item.plan_class === 'free'" class="plan-price"><strong>{{ $t('Miễn phí') }}</strong></span>
+              <template v-else>
+                <span class="plan-description">{{ $t(item.plan_class==='gold'?'Thêm lượt tạo, thêm giọng đọc của riêng bạn.':'Nhiều nội dung hơn, thời lượng dài hơn.') }}</span>
+                <span class="plan-price"><strong :class="`tier-text-${item.plan_class}`">{{ money(item.amount_vnd) }}</strong><span>/ {{ $t(cycle==='yearly'?'năm':'tháng') }}</span></span>
+                <span class="plan-term"><span>{{ $t('Thanh toán một lần · {0} ngày',[item.duration_days]) }}</span><span v-if="cycle==='yearly'&&savingFor(item.plan_class)>0" class="plan-saving">{{ $t('Tiết kiệm {0}%',[savingFor(item.plan_class)]) }}</span></span>
+              </template>
               <span class="plan-features" role="list">
                 <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} bài giảng mỗi ngày',[item.limits.lecturesPerDay]) }}<small>{{ $t('Tối đa {0} ký tự / bài',[item.limits.lectureChars]) }}</small></span></span>
                 <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} sách nói mỗi ngày',[item.limits.booksPerDay]) }}<small>{{ $t('Tối đa {0} phút / sách',[item.limits.bookMinutes]) }}</small></span></span>
                 <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} giọng đọc riêng',[item.limits.maxVoices]) }}</span></span>
                 <span role="listitem"><UiIcon name="check" /><span>{{ item.limits.maxRevisions==null?$t('AI chỉnh sửa không giới hạn'):$t('{0} lượt AI chỉnh sửa / sách',[item.limits.maxRevisions]) }}</span></span>
-                <span role="listitem"><UiIcon name="check" /><span>{{ $t('Clone giọng với OpenVoice V2 và VieNeu') }}</span></span>
+                <span role="listitem"><UiIcon name="check" /><span>{{ $t(item.limits.cloneProviders.includes('vieneu') ? 'Clone giọng với OpenVoice V2 và VieNeu' : 'Clone giọng với OpenVoice V2') }}</span></span>
+                <template v-if="item.plan_class === 'free'">
+                  <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} lượt nghe thử mỗi ngày',[item.limits.previewsPerDay]) }}</span></span>
+                  <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} yêu cầu sách nói cùng lúc',[item.limits.maxActiveBookJobs]) }}<small>{{ $t('Tối đa {0} ký tự nguồn / sách',[item.limits.bookChars]) }}</small></span></span>
+                </template>
               </span>
-              <span class="plan-selection"><span class="plan-radio-mark"><UiIcon v-if="plan===item.plan_class" name="check" /></span>{{ $t(plan===item.plan_class?'Đã chọn gói này':'Chọn gói này') }}</span>
-            </label>
+              <span v-if="item.plan_class !== 'free'" class="plan-selection"><span class="plan-radio-mark"><UiIcon v-if="plan===item.plan_class" name="check" /></span>{{ $t(plan===item.plan_class?'Đã chọn gói này':'Chọn gói này') }}</span>
+            </component>
           </fieldset>
           <p class="upgrade-renewal"><UiIcon name="clock" /><span>{{ $t('Gia hạn cùng gói được cộng ngày còn lại. Nâng lên Diamond bắt đầu thời hạn mới; không quy đổi ngày Gold.') }}</span></p>
         </template>
 
         <template v-else>
-          <div class="payment-state" role="status"><div><span class="payment-plan"><span :class="`tier-text-${order.plan_class}`">{{ order.plan_class==='gold'?'Gold':'Diamond' }}</span><span> · {{ $t(order.billing_cycle==='yearly'?'1 năm · 365 ngày':'1 tháng · 30 ngày') }}</span></span><span class="pill" :class="{green:order.status==='paid',amber:order.status==='review_required'}">{{ $t(({pending:'Đang chờ thanh toán',paid:'Đã thanh toán',expired:'Đơn đã hết hạn',cancelled:'Đã hủy',review_required:'Cần đối soát'})[order.status]) }}</span></div><strong>{{ money(order.amount_vnd) }}</strong></div>
+          <div class="payment-state" role="status"><div><span class="payment-plan"><span :class="`tier-text-${order.plan_class}`">{{ order.plan_class==='gold'?'Gold':'Diamond' }}</span><span class="payment-cycle"> · {{ $t(order.billing_cycle==='yearly'?'1 năm · 365 ngày':'1 tháng · 30 ngày') }}</span></span><span class="pill" :class="{green:order.status==='paid',amber:order.status==='review_required'}">{{ $t(({pending:'Đang chờ thanh toán',paid:'Đã thanh toán',expired:'Đơn đã hết hạn',cancelled:'Đã hủy',review_required:'Cần đối soát'})[order.status]) }}</span></div><strong>{{ money(order.amount_vnd) }}</strong></div>
           <template v-if="catalog.configured&&order.status==='pending'&&order.bank">
             <div class="qr-layout"><div class="qr-card"><img :src="order.qr_url" :alt="$t('Mã QR thanh toán')" width="240" height="280" referrerpolicy="no-referrer" /><p><UiIcon name="clock" />{{ $t('Mã QR còn hiệu lực: {0}',[countdown]) }}</p></div><div class="transfer-details"><h3>{{ $t('Thông tin chuyển khoản') }}</h3><dl><dt>{{ $t('Ngân hàng') }}</dt><dd>{{ order.bank.bank_code }}</dd><dt>{{ $t('Chủ tài khoản') }}</dt><dd>{{ order.bank.account_name }}</dd><dt>{{ $t('Số tài khoản') }}</dt><dd><button class="text-button" type="button" @click="copy(order.bank.account_number)">{{ order.bank.account_number }} · {{ $t('Sao chép') }}</button></dd><dt>{{ $t('Nội dung chuyển khoản') }}</dt><dd><button class="text-button payment-code" type="button" @click="copy(order.payment_code)">{{ order.payment_code }} · {{ $t('Sao chép') }}</button></dd></dl><p class="text-muted">{{ $t('Chuyển đúng nội dung và số tiền. Chỉ mở khóa sau khi hệ thống xác minh giao dịch ngân hàng.') }}</p></div></div>
             <div class="payment-actions"><button type="button" class="btn primary" :disabled="busy||!catalog.verification_available" @click="verify"><LoadingRing v-if="busy" />{{ $t('Tôi đã chuyển khoản — Kiểm tra ngay') }}</button><button class="text-button" type="button" :disabled="busy" @click="cancel">{{ $t('Hủy đơn và chọn lại') }}</button></div>
@@ -159,7 +171,8 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
 .upgrade-content{padding:24px 32px}.upgrade-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-bottom:20px}.current-plan{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.current-plan strong{font-size:12px;font-weight:600;color:var(--ink)}.current-plan .plan-free-pill{padding:4px 8px;background:var(--surface-raised);border:1px solid var(--line);border-radius:6px}
 .billing-switch{display:flex;gap:4px;margin:0;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface-raised)}.billing-switch label{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}.billing-switch label.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
 .upgrade-radio{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.billing-switch label:has(.upgrade-radio:focus-visible),.plan-card:has(.upgrade-radio:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
-.upgrade-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;min-width:0;margin:0;padding:0;border:0}.plan-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s,transform .18s}
+.upgrade-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:stretch;gap:16px;min-width:0;margin:0;padding:0;border:0}.plan-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s,transform .18s}
+.plan-card.free{background:var(--surface-raised);cursor:default}
 .plan-card.gold{border-color:var(--gold-border);background:linear-gradient(160deg,color-mix(in srgb,var(--gold-bg) 52%,var(--surface)),var(--surface) 58%)}
 .plan-card.gold:hover,.plan-card.gold.selected{border-color:var(--gold-border);background:linear-gradient(160deg,color-mix(in srgb,var(--gold-bg) 72%,var(--surface)),var(--surface) 68%);box-shadow:0 0 0 1px var(--gold-border),0 10px 26px -10px var(--gold-glow)}
 .plan-card.diamond{border-color:var(--diamond-border);background:linear-gradient(160deg,color-mix(in srgb,var(--diamond-bg) 52%,var(--surface)),var(--surface) 58%)}
@@ -171,7 +184,7 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
 .upgrade-renewal{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.6;color:var(--muted);margin:16px 0 0}.upgrade-renewal .ui-icon{width:14px;height:14px;margin-top:2px}
 .upgrade-footer{padding:16px 32px max(20px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface-raised)}.upgrade-notice{display:flex;align-items:flex-start;gap:8px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-raised);font-size:12px;line-height:1.6;color:var(--muted)}.upgrade-notice .ui-icon{width:16px;height:16px;margin-top:2px}.upgrade-notice p{margin:0}.upgrade-error{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-line)}.upgrade-demo{margin-bottom:16px}.payment-unavailable{padding:0;border:0;background:transparent;margin-bottom:16px;font-size:12px}
 .upgrade-checkout{display:flex;justify-content:space-between;align-items:center;gap:20px}.checkout-total{display:flex;align-items:center;gap:24px;min-width:0}.checkout-total>span{font-size:11px;color:var(--muted)}.checkout-total b{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--text-body)}.checkout-total>strong{font-size:22px;font-weight:600;letter-spacing:-0.02em;white-space:nowrap;font-variant-numeric:tabular-nums}.upgrade-checkout .checkout-button{min-height:44px;padding:10px 20px;white-space:nowrap;font-size:13px;border-radius:8px}.checkout-button .ui-icon{width:16px;height:16px}
-.upgrade-loading{min-height:180px;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:var(--muted);font-size:13px}.payment-state{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)}.payment-state>div{display:grid;gap:8px}.payment-plan{font-size:16px;font-weight:600}.payment-plan>span{font-size:12px;font-weight:400;color:var(--muted)}.payment-state strong{font-size:24px;font-weight:600;letter-spacing:-0.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.upgrade-loading{min-height:180px;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:var(--muted);font-size:13px}.payment-state{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)}.payment-state>div{display:grid;gap:8px}.payment-plan{font-size:16px;font-weight:600}.payment-plan .payment-cycle{font-size:12px;font-weight:400;color:var(--muted)}.payment-state strong{font-size:24px;font-weight:600;letter-spacing:-0.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .qr-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}.qr-card{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}.qr-card img{display:block;width:100%;max-width:240px;height:auto;min-height:240px;object-fit:contain;border-radius:8px;background:white;margin:auto}.qr-card>p{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);margin:12px 0 0}.qr-card>p .ui-icon{width:14px;height:14px}.transfer-details{min-width:0}.transfer-details h3{font-size:15px;font-weight:600;margin:0 0 14px}.transfer-details dl{margin:0}.transfer-details dt{color:var(--muted);font-size:11px;margin-top:14px}.transfer-details dd{margin:4px 0;font-size:13px;font-weight:500;overflow-wrap:anywhere}.transfer-details .text-button{font-size:13px;text-align:left}.transfer-details .payment-code{padding:8px 11px;border:1px solid var(--accent-line);border-radius:8px;background:var(--accent-soft);font-variant-numeric:tabular-nums}.transfer-details>p{font-size:11px;margin-top:18px}.payment-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.payment-actions>.btn{font-size:12px}.payment-actions>.text-button{font-size:11px}
 .payment-success{display:grid;justify-items:center;text-align:center;padding:22px 0 28px;gap:12px}.payment-success>span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--success-bg);color:var(--success)}.payment-success>span .ui-icon{width:24px;height:24px}.payment-success h3{font-size:20px;letter-spacing:0;margin:4px 0 0}.payment-success p{font-size:13px;color:var(--muted);margin:0 0 10px}
 @media(max-width:820px){.upgrade-plans{grid-template-columns:minmax(0,1fr)}.plan-description{min-height:0}}

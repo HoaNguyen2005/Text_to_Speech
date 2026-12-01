@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import api from '@/services/api';
 import { cloudWakeState, session } from '@/services/auth';
 import UiIcon from './UiIcon.vue';
@@ -11,9 +11,19 @@ const isDesktop = Boolean(desktopBridge?.isDesktop);
 const status = ref(null);
 const webHardware = ref(null);
 const detailsOpen = ref(false);
+const statusDialog = ref(null);
 const restarting = ref(false);
 let unsubscribe = null;
 let webTimer = null;
+
+watch(detailsOpen, async (open) => {
+  await nextTick();
+  if (open) {
+    if (statusDialog.value && !statusDialog.value.open) statusDialog.value.showModal?.();
+  } else if (statusDialog.value?.open) {
+    statusDialog.value.close?.();
+  }
+});
 
 async function refreshWebHardware() {
   if (isDesktop || !session.value) return;
@@ -38,6 +48,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   unsubscribe?.();
   if (webTimer) clearInterval(webTimer);
+  statusDialog.value?.close?.();
 });
 
 const hardware = computed(() => status.value?.hardware || null);
@@ -95,6 +106,8 @@ async function handleWarmup() {
       class="desktop-hw-pill"
       :class="[deviceKind === 'gpu' ? 'is-gpu' : 'is-cpu', statusReady ? 'is-online' : 'is-starting']"
       :title="$t('Xem trạng thái phần cứng & Engine trên máy')"
+      aria-haspopup="dialog"
+      :aria-expanded="detailsOpen"
       @click="detailsOpen = true"
     >
       <span class="desktop-hw-dot" aria-hidden="true"></span>
@@ -114,7 +127,14 @@ async function handleWarmup() {
     </div>
 
     <Teleport to="body">
-      <dialog v-if="detailsOpen" open class="desktop-status-dialog" aria-labelledby="desktop-hw-title" @click.self="detailsOpen = false">
+      <dialog
+        ref="statusDialog"
+        class="desktop-status-dialog"
+        aria-labelledby="desktop-hw-title"
+        @close="detailsOpen = false"
+        @cancel.prevent="detailsOpen = false"
+        @click="e => { if (e.target === statusDialog) detailsOpen = false; }"
+      >
         <div class="desktop-status-card">
           <header class="desktop-status-head">
             <div>
@@ -157,7 +177,14 @@ async function handleWarmup() {
               <span>{{ setup.message }}</span>
               <strong>{{ setup.percent }}%</strong>
             </div>
-            <div class="desktop-setup-track"><span :style="{ width: `${setup.percent}%` }"></span></div>
+            <div
+              class="desktop-setup-track"
+              role="progressbar"
+              :aria-valuenow="setup.percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-label="setup.message"
+            ><span :style="{ width: `${setup.percent}%` }"></span></div>
           </div>
 
           <details v-if="isDesktop && (status?.logs?.setup?.length || status?.logs?.engine?.length)" class="desktop-logs-box">
@@ -186,29 +213,28 @@ async function handleWarmup() {
 .desktop-engine-bar { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .desktop-hw-pill {
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 240px;
-  padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--btn-border);
+  padding: 5px 12px; border-radius: 8px; border: 1px solid var(--btn-border);
   background: var(--btn-bg); color: var(--ink); font: 600 12px/1.2 var(--font-ui, inherit);
-  cursor: pointer; transition: border-color .15s, background-color .15s;
+  box-shadow: var(--btn-shadow); cursor: pointer; transition: border-color .15s, background-color .15s;
 }
 .desktop-hw-pill:hover { border-color: var(--btn-border-hover); background: var(--btn-bg-hover); }
-.desktop-hw-pill.is-gpu { border-color: var(--gold-border); background: var(--gold-bg); color: var(--gold-ink); }
+.desktop-hw-pill.is-gpu.is-online { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
 .desktop-hw-pill > .ui-icon { width: 14px; height: 14px; flex-shrink: 0; }
 .desktop-hw-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .desktop-hw-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--warning, #d97706); }
-.desktop-hw-pill.is-online .desktop-hw-dot { background: var(--success, #16a34a); box-shadow: 0 0 0 3px rgb(22 163 74 / 20%); }
+.desktop-hw-pill.is-online .desktop-hw-dot { background: var(--success, #16a34a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success, #16a34a) 24%, transparent); }
 .desktop-progress-pill {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
   background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--ink); font-size: 12px; font-weight: 550;
 }
 .desktop-status-dialog {
-  position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; max-width: none; max-height: none;
-  margin: 0; padding: 20px; border: 0; background: rgb(9 12 22 / 55%); backdrop-filter: blur(4px);
-  display: grid; place-items: center;
+  font-family: var(--font-ui); width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 40px);
+  margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: 16px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
-.desktop-status-card {
-  width: min(620px, 100%); max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px; border-radius: 18px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); display: grid; gap: 16px;
-}
+.desktop-status-dialog::backdrop { background: rgb(20 19 18 / 52%); backdrop-filter: blur(4px); }
+.desktop-status-card { padding: 22px; display: grid; gap: 16px; }
 .desktop-status-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .desktop-status-head h2 { margin: 0; font-size: 18px; }
 .desktop-status-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
@@ -227,6 +253,8 @@ async function handleWarmup() {
   background: var(--canvas); border: 1px solid var(--line); font-size: 11px; line-height: 1.45; white-space: pre-wrap;
 }
 .desktop-status-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
-@media (max-width: 600px) { .desktop-status-grid { grid-template-columns: 1fr; } .desktop-hw-pill { max-width: 150px; } }
+@media (pointer: coarse), (max-width: 760px) { .desktop-hw-pill { min-height: 44px; } }
+@media (max-width: 600px) { .desktop-status-grid { grid-template-columns: 1fr; } .desktop-hw-pill { max-width: 150px; } .desktop-status-card { padding: 18px; } }
 @media (max-width: 480px) { .desktop-hw-pill { max-width: min(150px, 44vw); } }
+@media (prefers-reduced-motion: reduce) { .desktop-setup-track > span { transition: none; } .desktop-status-dialog::backdrop { backdrop-filter: none; } }
 </style>

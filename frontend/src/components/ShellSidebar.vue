@@ -20,7 +20,7 @@ const navigation = computed(() => isAdmin.value
   <div class="sidebar-inner" :class="{ 'is-compact': collapsed }">
     <div class="sidebar-heading">
       <router-link :to="isAdmin ? '/admin' : '/'" class="sidebar-brand" :aria-label="$t('Text2Speech — Trang chủ')" @click="$emit('navigate')">
-        <img class="sidebar-mark" src="/favicon.svg" alt="" width="34" height="34" />
+        <img class="sidebar-mark" src="/favicon.svg?v=4" alt="" width="34" height="34" />
         <span class="sidebar-wordmark" :aria-hidden="collapsed">Text2Speech</span>
       </router-link>
       <button type="button" class="sidebar-icon-button sidebar-toggle" :class="{ 'points-left': !mobile && !collapsed }" :aria-label="$t(mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu')"
@@ -43,7 +43,13 @@ const navigation = computed(() => isAdmin.value
         <UiIcon class="sidebar-account-more" name="more" />
       </button>
       <div :id="accountId" popover="auto" class="sidebar-account-popover" :class="{ 'from-compact': collapsed }">
-        <p><strong>{{ name }}</strong><small>{{ user.email }}</small></p>
+        <p>
+          <span class="sidebar-popover-head">
+            <strong :class="tierClass !== 'free' ? `tier-text-${tierClass}` : ''">{{ name }}</strong>
+            <span v-if="tierClass !== 'free'" class="pill sidebar-popover-tier" :class="tierClass"><span :class="`tier-text-${tierClass}`">{{ tierClass === 'diamond' ? 'Diamond' : 'Gold' }}</span></span>
+          </span>
+          <small>{{ user.email }}</small>
+        </p>
         <router-link to="/profile" class="sidebar-account-action" @click="$event.currentTarget.closest('[popover]').hidePopover(); $emit('navigate')"><UiIcon name="user" />{{ $t('Hồ sơ') }}</router-link>
         <button type="button" class="sidebar-account-action account-signout" @click="$event.currentTarget.closest('[popover]').hidePopover(); $emit('logout')"><UiIcon name="logout" />{{ $t('Đăng xuất') }}</button>
       </div>
@@ -83,6 +89,8 @@ const navigation = computed(() => isAdmin.value
 .sidebar-caption, .sidebar-account-more { transition: opacity var(--sidebar-duration, 0s), width var(--sidebar-duration, 0s) var(--sidebar-ease); }
 .sidebar-account-popover { position: fixed; inset: auto auto 98px 24px; width: 224px; max-width: calc(100vw - 32px); margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); font: inherit; }
 .sidebar-account-popover > p { margin: 0 4px 6px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.sidebar-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sidebar-popover-tier { flex-shrink: 0; font-size: 10px; padding: 2px 6px; }
 .sidebar-account-popover strong, .sidebar-account-popover small { display: block; overflow-wrap: anywhere; }
 .sidebar-account-popover strong { font-size: 12px; }
 .sidebar-account-popover small { margin-top: 4px; font-size: 11px; color: var(--muted); }

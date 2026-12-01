@@ -45,8 +45,12 @@ const tierClass = computed(() => session.value?.tier_info?.effective_class || se
       @retry="retryAuth"
     />
 
-    <AppShell v-else :user="session.user" :tier="tierClass" @logout="handleLogout">
-      <router-view />
+    <AppShell v-else :key="session.user._id" :user="session.user" :tier="tierClass" @logout="handleLogout">
+      <router-view v-slot="{ Component }">
+        <KeepAlive include="LectureCreator,BookSummarizer">
+          <component :is="Component" />
+        </KeepAlive>
+      </router-view>
     </AppShell>
   </div>
   <NotificationCenter />
@@ -56,7 +60,7 @@ const tierClass = computed(() => session.value?.tier_info?.effective_class || se
 <style scoped>
 .desktop-preauth-bar {
   position: fixed;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(68px, calc(60px + env(safe-area-inset-bottom)));
   left: max(16px, env(safe-area-inset-left));
   z-index: 40;
   max-width: calc(100vw - 32px);
