@@ -240,7 +240,8 @@ onBeforeUnmount(() => {
         chosenTier !== 'free' ? `avatar-tier-${chosenTier}` : ''
       ]"
     >
-      <VoiceOrbAvatar v-if="chosen && !loading" :seed="keyOf(chosen)" />
+      <LoadingRing v-if="loading" />
+      <VoiceOrbAvatar v-else-if="chosen" :seed="chosen.voice_id || keyOf(chosen)" />
       <UiIcon v-else name="wave" />
     </span>
     <span class="voice-trigger-body">
@@ -370,7 +371,7 @@ onBeforeUnmount(() => {
                 @click.stop="play(voice)"
               >
                 <span class="voice-avatar voice-row-avatar has-orb" :class="tierOf(voice) !== 'free' ? `avatar-tier-${tierOf(voice)}` : ''" aria-hidden="true">
-                  <VoiceOrbAvatar :seed="keyOf(voice)" :playing="playing === keyOf(voice)" />
+                  <VoiceOrbAvatar :seed="voice.voice_id || keyOf(voice)" :playing="playing === keyOf(voice)" />
                   <span class="voice-avatar-play">
                     <LoadingRing v-if="preparing === keyOf(voice)" />
                     <UiIcon v-else :name="playing === keyOf(voice) ? 'pause' : 'play'" />
@@ -508,7 +509,7 @@ onBeforeUnmount(() => {
               <UiIcon v-else :name="playing === keyOf(activePreviewVoice) ? 'pause' : 'play'" />
             </button>
             <span class="voice-player-orb" aria-hidden="true">
-              <VoiceOrbAvatar :seed="keyOf(activePreviewVoice)" :playing="playing === keyOf(activePreviewVoice)" />
+              <VoiceOrbAvatar :seed="activePreviewVoice.voice_id || keyOf(activePreviewVoice)" :playing="playing === keyOf(activePreviewVoice)" />
             </span>
             <span class="voice-player-label">{{ $t('Đang nghe thử') }}:</span>
             <span class="voice-name-frame" :class="tierOf(activePreviewVoice) !== 'free' ? `is-${tierOf(activePreviewVoice)}` : ''">

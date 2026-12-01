@@ -1001,5 +1001,15 @@
   "Đang tải ứng dụng…": "Loading application…",
   "Đang tải hồ sơ tài khoản…": "Loading your account profile…",
   "Đang chuyển đến trang đăng nhập…": "Redirecting to sign in…",
-  "Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.": "The server is waking up from idle. Please wait a moment."
+  "Máy chủ đang khởi động lại sau thời gian nghỉ, vui lòng đợi thêm một chút.": "The server is waking up from idle. Please wait a moment.",
+  "Đang tải…": "Loading…",
+  "Đang lưu…": "Saving…",
+  "Hoàn tất": "Done",
+  "Hủy": "Cancel",
+  "Hạng tài khoản": "Account tier",
+  "Trạng thái của ": "Status of ",
+  "Vai trò của ": "Role of ",
+  "Đang gửi yêu cầu…": "Submitting request…",
+  "Nghe bản âm thanh ": "Play audio ",
+  "Kéo thả hoặc chọn tài liệu, tối đa 30 MB và {0} ký tự. PDF scan cần chuyển thành văn bản trước.": "Drag & drop or choose a document, up to 30 MB and {0} characters. Scanned PDFs must be converted to text first."
 }

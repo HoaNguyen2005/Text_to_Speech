@@ -179,7 +179,7 @@ async function toggleProviderLock(provider) {
 
 <template>
   <StudioBanner :title="$t('Tổng quan quản trị')" icon="shield" :eyebrow="$t('Quản trị viên')" :description="$t('Theo dõi tài khoản, phân quyền truy cập và xây dựng thư viện giọng đọc cho không gian Text2Speech.')">
-    <button type="button" class="btn" :disabled="loading || !!busy" @click="reload"><UiIcon name="refresh" />{{ $t("Làm mới dữ liệu") }}</button>
+    <button type="button" class="btn" :disabled="loading || !!busy" @click="reload"><LoadingRing v-if="loading" /><UiIcon v-else name="refresh" />{{ $t("Làm mới dữ liệu") }}</button>
   </StudioBanner>
   <button v-if="errorMessage && !loading" type="button" class="btn small" @click="reload"><UiIcon name="refresh" />{{ $t('Thử lại') }}</button>
   <div v-if="loading" class="notice" role="status"><LoadingRing />{{ $t("Đang tải dữ liệu quản trị…") }}</div>
@@ -189,7 +189,7 @@ async function toggleProviderLock(provider) {
       <button type="button" :class="{ active: activeTab === 'users' }" :aria-pressed="activeTab === 'users'" @click="activeTab = 'users'"><UiIcon name="users" />{{ $t("Tài khoản") }}<span class="tab-count">{{ users.length }}</span></button>
       <button type="button" :class="{ active: activeTab === 'voices' }" :aria-pressed="activeTab === 'voices'" @click="activeTab = 'voices'"><UiIcon name="mic" />{{ $t("Giọng đọc") }}<span class="tab-count">{{ voices.length }}</span></button>
       <button type="button" :class="{ active: activeTab === 'providers' }" :aria-pressed="activeTab === 'providers'" @click="activeTab = 'providers'"><UiIcon name="wave" />{{ $t('Bộ tạo giọng') }}<span class="tab-count">{{ ttsProviders.length }}</span></button>
-      <button type="button" :class="{active:activeTab==='payments'}" :aria-pressed="activeTab==='payments'" @click="activeTab='payments'">{{ $t('Giao dịch nạp tiền') }}</button>
+      <button type="button" :class="{active:activeTab==='payments'}" :aria-pressed="activeTab==='payments'" @click="activeTab='payments'"><UiIcon name="card" />{{ $t('Giao dịch nạp tiền') }}</button>
     </div>
     <PaymentHistory v-if="activeTab==='payments'" :users="users" admin />
     <section v-if="activeTab === 'users'" class="panel flush" aria-labelledby="users-heading">
@@ -217,7 +217,7 @@ async function toggleProviderLock(provider) {
       <div v-else class="table-scroll" tabindex="0" role="region" :aria-label="$t('Bảng tài khoản — cuộn ngang để xem các cột')">
         <table class="data-table"><thead><tr><th scope="col">{{ $t("Tài khoản") }}</th><th scope="col">{{ $t("Giới tính") }}</th><th scope="col">{{ $t("Vai trò") }}</th><th scope="col">{{ $t("Trạng thái") }}</th><th scope="col">{{ $t("Hạng & Thời hạn") }}</th><th scope="col">{{ $t("Thiết lập") }}</th></tr></thead>
           <tbody><tr v-for="user in filteredUsers" :key="user._id">
-            <td><div class="table-person"><span class="table-avatar" :class="(user.account_class === 'gold' || user.account_class === 'diamond') ? `avatar-tier-${user.account_class}` : ''">{{ initials(user.fullName || user.email) }}</span><div><strong :class="(user.account_class === 'gold' || user.account_class === 'diamond') ? `tier-text-${user.account_class}` : ''">{{ user.fullName || $t("Chưa có tên") }} <span v-if="isSelf(user)" class="self-label">{{ $t("Bạn") }}</span></strong><small>{{ user.email }}</small><small v-if="user.authSyncPending" class="pending-label">{{ $t("Chờ đồng bộ · Chọn lại quyền hoặc trạng thái mong muốn") }}</small></div></div></td>
+            <td><div class="table-person"><span class="table-avatar" :class="(user.account_class === 'gold' || user.account_class === 'diamond') ? `avatar-tier-${user.account_class}` : ''">{{ initials(user.fullName || user.email) }}</span><div><strong><span :class="(user.account_class === 'gold' || user.account_class === 'diamond') ? `tier-text-${user.account_class}` : ''">{{ user.fullName || $t("Chưa có tên") }}</span><span v-if="isSelf(user)" class="self-label">{{ $t("Bạn") }}</span></strong><small>{{ user.email }}</small><small v-if="user.authSyncPending" class="pending-label">{{ $t("Chờ đồng bộ · Chọn lại quyền hoặc trạng thái mong muốn") }}</small></div></div></td>
             <td class="text-muted">{{ user.gender === 'male' ? $t("Nam") : user.gender === 'female' ? $t("Nữ") : $t("Khác") }}</td>
             <td><span class="pill" :class="{ purple: user.role === 'admin' }">{{ user.role === 'admin' ? $t("Quản trị viên") : $t("Người dùng") }}</span></td>
             <td><span class="pill" :class="{ green: user.status === 'active', amber: user.status === 'inactive', red: user.status === 'banned' }">{{ $t(statusLabel(user.status)) }}</span></td>
