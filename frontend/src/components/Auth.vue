@@ -17,7 +17,7 @@ const waveform = [14, 24, 18, 36, 52, 32, 68, 84, 54, 40, 70, 96, 78, 48, 62, 90
     <StudioAtmosphere :paused="motionPaused" />
     <header class="welcome-header">
       <div class="welcome-brand" aria-label="Text2Speech">
-        <img class="brand-symbol" src="/favicon.svg?v=4" alt="" width="38" height="38" />
+        <img class="brand-symbol" src="/favicon.svg?v=5" alt="" width="38" height="38" />
         <span>Text2Speech</span>
       </div>
       <div class="welcome-header-actions"><span class="header-caption">{{ $t("Bài giảng & sách nói AI") }}</span><LocaleSelector /><ThemeToggle /></div>

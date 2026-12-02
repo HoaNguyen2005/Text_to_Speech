@@ -12,7 +12,7 @@
 <template id="studio-welcome">
     <div class="studio-backdrop" aria-hidden="true" data-module="${url.resourcesPath}/studio-lines/scene.js?v=3"></div>
     <header class="studio-top">
-        <strong class="studio-brand"><img src="${url.resourcesPath}/img/favicon.svg?v=3" alt="" width="38" height="38">Text2Speech</strong>
+        <strong class="studio-brand"><img src="${url.resourcesPath}/img/favicon-studio.svg?v=5" alt="" width="38" height="38">Text2Speech</strong>
         <div class="studio-tools"><span>${msg("studioCaption")}</span></div>
     </header>
     <div class="studio-columns">
