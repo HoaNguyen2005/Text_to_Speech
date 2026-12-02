@@ -78,7 +78,7 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
     <dialog ref="dialog" class="upgrade-dialog" aria-labelledby="upgrade-title" aria-describedby="upgrade-description" @cancel.prevent="close" @click="e=>{if(e.target===dialog)close();}">
       <header class="upgrade-header">
         <div class="upgrade-heading">
-          <div class="upgrade-brand"><img class="upgrade-brand-icon" src="/favicon.svg?v=4" alt="" width="24" height="24" /><span>Text2Speech · {{ $t('Gói tài khoản') }}</span></div>
+          <div class="upgrade-brand"><img class="upgrade-brand-icon" src="/favicon.svg?v=5" alt="" width="24" height="24" /><span>Text2Speech · {{ $t('Gói tài khoản') }}</span></div>
           <h2 id="upgrade-title">{{ $t(order?'Thanh toán gói tài khoản':'Nâng cấp / Gia hạn gói') }}</h2>
           <p id="upgrade-description">{{ $t(order?'Kiểm tra thông tin và hoàn tất nâng cấp của bạn.':'Chọn gói phù hợp với cách bạn sáng tạo âm thanh.') }}</p>
         </div>
