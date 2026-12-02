@@ -20,7 +20,7 @@ const navigation = computed(() => isAdmin.value
   <div class="sidebar-inner" :class="{ 'is-compact': collapsed }">
     <div class="sidebar-heading">
       <router-link :to="isAdmin ? '/admin' : '/'" class="sidebar-brand" :aria-label="$t('Text2Speech — Trang chủ')" @click="$emit('navigate')">
-        <img class="sidebar-mark" src="/favicon.svg?v=5" alt="" width="34" height="34" />
+        <img class="sidebar-mark" src="/brand-mark.svg" alt="" width="34" height="34" />
         <span class="sidebar-wordmark" :aria-hidden="collapsed">Text2Speech</span>
       </router-link>
       <button type="button" class="sidebar-icon-button sidebar-toggle" :class="{ 'points-left': !mobile && !collapsed }" :aria-label="$t(mobile ? 'Đóng menu' : collapsed ? 'Mở rộng menu' : 'Thu gọn menu')"

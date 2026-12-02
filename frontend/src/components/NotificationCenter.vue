@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
 
     <dialog ref="dialogElement" class="notification-dialog" aria-labelledby="popup-title" aria-describedby="popup-message" @cancel.prevent="settleDialog(false)" @click="event => { if (event.target === dialogElement) settleDialog(false); }">
       <div v-if="displayedDialog" class="popup-content" :class="displayedDialog.kind" :inert="!activeDialog">
-        <header class="popup-brand"><span><img class="popup-logo" src="/favicon.svg?v=5" alt="" width="24" height="24" />Text2Speech</span><button class="notification-close" type="button" :aria-label="$t('Đóng thông báo')" @click="settleDialog(false)"><UiIcon name="close" /></button></header>
+        <header class="popup-brand"><span><img class="popup-logo" src="/brand-mark.svg" alt="" width="24" height="24" />Text2Speech</span><button class="notification-close" type="button" :aria-label="$t('Đóng thông báo')" @click="settleDialog(false)"><UiIcon name="close" /></button></header>
         <span class="popup-symbol"><UiIcon :name="iconFor(displayedDialog.kind)" /></span>
         <h2 id="popup-title">{{ $t(displayedDialog.title) }}</h2>
         <p id="popup-message">{{ $t(displayedDialog.message) }}</p>
