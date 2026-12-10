@@ -10,9 +10,9 @@ const snapshot = ({ voice_id, name, gender, nation = 'vi', file_path, provider =
 function standardChoices(provider) {
     return config.standardVoices
         .filter(voice => !provider || (voice.provider || 'edge') === provider)
-        .map(({ voice_id, name, gender, nation = 'vi', provider: engine = 'edge' }) => ({
+        .map(({ voice_id, name, description, gender, nation = 'vi', provider: engine = 'edge' }) => ({
             voice_id, name, gender, nation, class: 'free', required_class: 'free', usable: true, provider: engine, preset_voice: true,
-            voice_mode: 'standard', origin: 'system', choice_id: `preset:${engine}:${voice_id}`,
+            voice_mode: 'standard', origin: 'system', choice_id: `preset:${engine}:${voice_id}`, ...(description ? { description } : {}),
         }));
 }
 

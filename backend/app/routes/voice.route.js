@@ -31,6 +31,7 @@ function receiveAudio(req, res, next) {
 router.get('/providers', optionalAuth, voiceController.getProviders);
 router.put('/providers/:id', verifyToken, voiceController.updateProvider);
 router.get('/', optionalAuth, voiceController.getAllVoices);
+router.post('/description-translations', verifyToken, voiceController.getDescriptionTranslations);
 router.post('/', verifyToken, receiveAudio, voiceController.createVoice);
 router.get('/presets/:provider/:voiceId/preview',verifyToken,async(req,res)=>{
     try {res.sendFile(await require('../services/voice_demo.service').sample(req.params.provider,req.params.voiceId));}

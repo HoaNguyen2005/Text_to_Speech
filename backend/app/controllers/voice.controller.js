@@ -6,6 +6,7 @@ const storage = require('../services/storage.service');
 const access = require('../services/voice_access');
 const providers = require('../services/tts_provider.service');
 const { standardChoices } = require('../services/book_voice.service');
+const { translateDescriptions } = require('../services/voice_translation.service');
 const {isValidId}=require('../db/postgres');
 
 // Lấy danh sách giọng mẫu
@@ -29,6 +30,32 @@ exports.getAllVoices = async (req, res) => {
     } catch (error) {
         res.status(500).json({ error: "Lỗi khi tải danh sách giọng mẫu" });
     }
+};
+
+exports.getDescriptionTranslations = async (req, res) => {
+    const keys = req.body?.keys;
+    if (!Array.isArray(keys) || keys.length > 24 || keys.some(key =>
+        typeof key !== 'string' || (!isValidId(key) && !/^preset:(?:edge|vieneu):[a-zA-Z0-9_-]{1,80}$/.test(key)))) {
+        return res.status(400).json({ error: 'Danh sách mã giọng không hợp lệ.' });
+    }
+    const ids = keys.filter(isValidId);
+    const query = { ...access.filter(req.user), _id: { $in: ids } };
+    if (req.user.role !== 'admin') query.is_active = true;
+    const samples = ids.length ? await Voice.find(query).select('_id description is_global').lean() : [];
+    const requested = new Set(keys);
+    const descriptions = [
+        ...samples.map(voice => ({ key: voice._id, source: voice.description?.trim(), isGlobal: voice.is_global })),
+        ...standardChoices().filter(voice => requested.has(voice.choice_id))
+            .map(voice => ({ key: voice.choice_id, source: voice.description?.trim(), isGlobal: true })),
+    ].filter(item => item.source && item.source.length <= 500);
+
+    const [shared, personal] = await Promise.all([
+        translateDescriptions(descriptions.filter(item => item.isGlobal).map(item => item.source), 'global'),
+        translateDescriptions(descriptions.filter(item => !item.isGlobal).map(item => item.source), req.user._id),
+    ]);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json(descriptions.map(({ key, source, isGlobal }) => ({ key, source, text: (isGlobal ? shared : personal).get(source) }))
+        .filter(item => item.text));
 };
 
 // Thêm giọng mẫu mới

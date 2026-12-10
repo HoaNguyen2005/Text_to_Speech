@@ -7,6 +7,7 @@ import UiIcon from './UiIcon.vue';
 import VoiceEditorDialog from './VoiceEditorDialog.vue';
 import VoiceOrbAvatar from './VoiceOrbAvatar.vue';
 import { openUpgrade } from '@/composables/useAccountTier';
+import { locale, translate } from '@/composables/useLocale';
 import { getVoiceNation } from '@/constants/voiceNations';
 
 const props = defineProps({
@@ -37,14 +38,25 @@ const duration = ref(0);
 const editOpen = ref(false);
 const editing = ref(null);
 const hiding = ref('');
+const descriptionTranslations = ref(new Map());
 let audio, objectUrl, abort, sequence = 0;
 let nextTab;
 
 const keyOf = voice => voice.choice_id || voice.voice_id;
+const descriptionKey = voice => voice._id || voice.choice_id;
+const descriptionSource = voice => voice.description?.trim() || '';
 const originOf = voice => voice.origin || (!voice._id || voice.is_global ? 'system' : 'user');
 const tierLabels = { free: 'Free', gold: 'Gold', diamond: 'Diamond' };
 const tierOf = voice => (voice?.class === 'gold' || voice?.class === 'diamond') ? voice.class : 'free';
 const nationOf = voice => getVoiceNation(voice?.nation);
+function translatedDescription(voice) {
+  if (locale.value !== 'en') return '';
+  const item = descriptionTranslations.value.get(descriptionKey(voice));
+  return item?.source === descriptionSource(voice) ? item.text : '';
+}
+function displayDescription(voice) {
+  return translatedDescription(voice) || descriptionSource(voice) || translate('Nghe mẫu để chọn giọng phù hợp.');
+}
 const chosen = computed(() => props.voices.find(v => keyOf(v) === props.modelValue));
 const chosenTier = computed(() => tierOf(chosen.value));
 const hasOwnVoices = computed(() => props.voices.some(voice => originOf(voice) === 'user'));
@@ -62,9 +74,30 @@ const filtered = computed(() => {
     originOf(v) === (tab.value === 'mine' ? 'user' : 'system') &&
     (gender.value === 'all' || v.gender === gender.value) &&
     (!selectedTiers.value.length || selectedTiers.value.includes(tierOf(v))) &&
-    (!query || [v.name, v.voice_id, v.description, nationOf(v).label, nationOf(v).code].join(' ').toLocaleLowerCase('vi').includes(query))
+    (!query || [v.name, v.voice_id, v.description, translatedDescription(v), nationOf(v).label, nationOf(v).code].join(' ').toLocaleLowerCase('vi').includes(query))
   );
 });
+
+watch([locale, () => props.inline || opened.value, () => props.voices], async ([language, visible, voices], _, onCleanup) => {
+  if (language !== 'en' || !visible) return;
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  const sources = new Map(voices.filter(voice => descriptionKey(voice) && descriptionSource(voice))
+    .map(voice => [descriptionKey(voice), descriptionSource(voice)]));
+  const matching = new Map([...descriptionTranslations.value].filter(([key, item]) => sources.get(key) === item.source));
+  descriptionTranslations.value = matching;
+  const keys = [...sources.keys()].filter(key => !matching.has(key));
+  try {
+    for (let start = 0; start < keys.length; start += 24) {
+      const { data } = await api.post('/api/voices/description-translations', { keys: keys.slice(start, start + 24) },
+        { signal: controller.signal, timeout: 25000 });
+      if (controller.signal.aborted) return;
+      for (const item of data) {
+        if (sources.get(item.key) === item.source) descriptionTranslations.value.set(item.key, item);
+      }
+    }
+  } catch { /* Original descriptions stay visible while translation is unavailable. */ }
+}, { immediate: true });
 
 const formatSeconds = value => {
   const total = Math.max(0, Math.floor(Number(value) || 0));
@@ -390,7 +423,7 @@ onBeforeUnmount(() => {
                     </span>
                     <span v-if="admin && voice.is_active === false" class="pill amber voice-locked-pill">{{ $t('Đã khóa') }}</span>
                   </span>
-                  <span class="voice-row-desc" :title="voice.description">{{ voice.description || $t('Nghe mẫu để chọn giọng phù hợp.') }}</span>
+                  <span class="voice-row-desc" :title="displayDescription(voice)">{{ displayDescription(voice) }}</span>
                 </span>
               </button>
 
