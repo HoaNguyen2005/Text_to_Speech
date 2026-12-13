@@ -33,6 +33,7 @@ async function main(){
     for(const gender of ['female','male','other']){
         const saved=await update({...stored,role:'user'},{fullName:'Tên đã sửa',gender,profile_version:stored.profile_version});
         assert.equal(saved.gender,gender);
+        assert.deepEqual(identity.attributes.fullName,[saved.fullName]);
         assert.equal(identity.email,original.email);
         assert.equal(identity.emailVerified,true);
         assert.equal(identity.username,original.username);

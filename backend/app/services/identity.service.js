@@ -2,6 +2,37 @@ const { isValidId } = require('../db/postgres');
 const User = require('../models/user.model');
 const { keycloakService, problem } = require('./keycloak.service');
 
+async function syncFields(user, identity, extra = {}) {
+    if (identity.id !== user.keycloakId || identity.attributes?.mongoUserId?.[0] !== String(user._id)) {
+        throw problem(409, 'Liên kết tài khoản không khớp.', 'IDENTITY_CONFLICT');
+    }
+    const updates = { ...extra };
+    const email = identity.email?.trim().toLowerCase();
+    if (identity.emailVerified && email) updates.email = email;
+    if (identity.firstName?.trim()) updates.fullName = identity.firstName.trim();
+    const gender = identity.attributes?.gender?.[0];
+    if (['male','female','other'].includes(gender)) updates.gender = gender;
+    if (Object.entries(updates).every(([field, value]) => user[field] === value)) return user;
+    const saved = await User.findOneAndUpdate({
+        _id: user._id, keycloakId: identity.id, authSyncPending: false, authProvisioning: false,
+        authSyncVersion: user.authSyncVersion || 0, profile_version: user.profile_version || 0
+    }, { $set: updates, $inc: { profile_version: 1 } }, { returnDocument: 'after' }).select('-password');
+    if (!saved) {
+        const latest = await User.findById(user._id);
+        if (latest && latest.keycloakId === identity.id && !latest.authSyncPending && !latest.authProvisioning
+            && Object.entries(updates).every(([field, value]) => latest[field] === value)) return latest;
+        throw problem(409, 'Hồ sơ vừa thay đổi. Hãy thử lại.', 'PROFILE_CONFLICT');
+    }
+    return saved;
+}
+
+async function syncById(id) {
+    const user = await User.findOne({ keycloakId: id }).select('-password');
+    if (!user || user.authSyncPending || user.authProvisioning) throw problem(409, 'Chưa thể đồng bộ.', 'PROFILE_CONFLICT');
+    const identity = await keycloakService().request('/users/' + encodeURIComponent(id));
+    await syncFields(user, identity);
+}
+
 async function resolveIdentity(claims, { onAccountCreated } = {}) {
     const service = keycloakService();
     let user = await User.findOne({ keycloakId: claims.sub }).select('-password');
@@ -53,14 +84,8 @@ async function resolveIdentity(claims, { onAccountCreated } = {}) {
         await User.updateOne({ _id: user._id, keycloakId: claims.sub }, { $set: { authProvisioning: false } });
         user.authProvisioning = false;
     }
-    const updates = { email, fullName: identity.firstName?.trim() || user.fullName, role };
-    if (['male', 'female', 'other'].includes(identity.attributes?.gender?.[0])) updates.gender = identity.attributes.gender[0];
-    if (Object.entries(updates).some(([field, value]) => user[field] !== value)) {
-        const saved = await User.findOneAndUpdate({ _id: user._id, keycloakId: claims.sub, authSyncPending: { $ne: true }, ...versionFilter },
-            { $set: updates }, { returnDocument: 'after', runValidators: true }).select('-password');
-        if (!saved) throw problem(403, 'Tài khoản đang chờ đồng bộ.', 'AUTH_SYNC_PENDING');
-        user = saved;
-    }
+    const linked = mappedId ? identity : await service.request('/users/' + encodeURIComponent(claims.sub));
+    user = await syncFields(user, linked, { role });
     if (!await User.exists({ _id: user._id, keycloakId: claims.sub, status: 'active', authSyncPending: { $ne: true }, ...versionFilter })) {
         throw problem(403, 'Quyền/trạng thái tài khoản vừa thay đổi. Vui lòng thử lại.', 'AUTH_SYNC_PENDING');
     }
@@ -72,4 +97,4 @@ async function resolveIdentity(claims, { onAccountCreated } = {}) {
     if (accountCreated) onAccountCreated?.();
     return result;
 }
-module.exports = { resolveIdentity };
+module.exports = { resolveIdentity, syncById };

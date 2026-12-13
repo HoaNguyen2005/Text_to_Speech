@@ -11,3 +11,7 @@ keycloak/*
 keycloak/themes/*
 !keycloak/themes/text2speech/
 !keycloak/themes/text2speech/**
+!profile-sync/
+!profile-sync/**
+!keycloak/profile-sync/
+!keycloak/profile-sync/**
