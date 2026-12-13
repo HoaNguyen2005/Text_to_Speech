@@ -1,0 +1,7 @@
+*
+!Dockerfile.local
+!email-pin/
+!email-pin/src/
+!email-pin/src/**
+!profile-sync/
+!profile-sync/**

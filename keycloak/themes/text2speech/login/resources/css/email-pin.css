@@ -1,0 +1,18 @@
+#tts-pin-help { color: var(--text-body); line-height: 1.6; margin-bottom: 1.25rem; }
+#tts-email-pin-form { display: grid; gap: 1.1rem; }
+#tts-email-pin-form #pin {
+  display: block; width: 100%; box-sizing: border-box;
+  margin-top: .5rem; padding: .85rem 0 .85rem .36em;
+  font: 600 clamp(1.35rem, 5vw, 1.8rem) var(--font-mono);
+  text-align: center; letter-spacing: .36em;
+  color: var(--ink); background: var(--input-bg);
+  border: 1px solid var(--input-border); border-radius: .75rem;
+}
+#tts-email-pin-form #pin:focus { border-color: var(--accent); outline: 3px solid var(--focus-ring); }
+#tts-email-pin-form button { cursor: pointer; padding: .75rem 1rem; border-radius: .7rem; }
+#tts-email-pin-form button[value="verify"] { width: 100%; background: var(--action); color: var(--on-action); font-weight: 700; }
+#tts-email-pin-form button[value="verify"]:hover { background: var(--action-hover); }
+#tts-email-pin-form > div:last-child { display: flex; justify-content: space-between; flex-wrap: wrap; }
+#tts-email-pin-form > div:last-child button { color: var(--accent); background: transparent; border: none; }
+#tts-email-pin-form > div:last-child button:enabled:hover { background: var(--accent-soft); }
+#tts-email-pin-form #tts-resend:disabled { color: var(--muted); cursor: default; }

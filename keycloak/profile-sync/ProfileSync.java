@@ -33,23 +33,25 @@ public final class ProfileSync implements EventListenerProviderFactory {
                 if (realm == null || !"tts-local".equals(realm.getName()) || !realm.getId().equals(event.getRealmId())) return;
                 UserModel user = session.users().getUserById(realm, event.getUserId());
                 if (user == null || user.isServiceAccount() || user.getEmail() == null) return;
-                String email = user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
-                String login = user.getUsername();
+
                 String name = user.getFirstName();
                 if (name != null && !name.isBlank() && !name.equals(user.getFirstAttribute("fullName"))) {
                     user.setSingleAttribute("fullName", name.trim());
                 }
-                // Preserve independent usernames. Rename email logins inside the same transaction.
-                if (user.isEmailVerified() && login.contains("@") && !login.equals(email)) {
-                    try {
+                // UpdateEmailActionTokenHandler marks the email verified just after publishing UPDATE_EMAIL.
+                // Recheck the final state before committing, while Keycloak still owns this transaction.
+                session.getTransactionManager().enlistPrepare(new AbstractKeycloakTransaction() {
+                    protected void rollbackImpl() {}
+                    protected void commitImpl() {
+                        if (!user.isEmailVerified() || user.getEmail() == null) return;
+                        String email = user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+                        String login = user.getUsername();
+                        if (email.isEmpty() || !login.contains("@") || login.equals(email)) return;
                         UserModel other = session.users().getUserByUsername(realm, email);
                         if (other != null && !other.getId().equals(user.getId())) throw new ModelDuplicateException();
                         user.setUsername(email);
-                    } catch (RuntimeException ex) {
-                        session.getTransactionManager().setRollbackOnly();
-                        throw ex;
                     }
-                }
+                });
                 if (URL == null || URL.isBlank() || SECRET == null || SECRET.length() < 32
                         || user.getFirstAttribute("mongoUserId") == null) return;
                 String id = user.getId();

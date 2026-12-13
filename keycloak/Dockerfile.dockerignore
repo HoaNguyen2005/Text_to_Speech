@@ -15,3 +15,9 @@ keycloak/themes/*
 !profile-sync/**
 !keycloak/profile-sync/
 !keycloak/profile-sync/**
+!email-pin/
+!email-pin/src/
+!email-pin/src/**
+!keycloak/email-pin/
+!keycloak/email-pin/src/
+!keycloak/email-pin/src/**

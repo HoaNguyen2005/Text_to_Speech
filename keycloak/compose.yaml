@@ -29,7 +29,12 @@ services:
       - "127.0.0.1:8025:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION:-26.8.0}
+    image: text2speech-keycloak-local:${KEYCLOAK_VERSION:-26.8.0}
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+      args:
+        KEYCLOAK_VERSION: ${KEYCLOAK_VERSION:-26.8.0}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -46,8 +51,11 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?Set KEYCLOAK_ADMIN_USERNAME in keycloak/.env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in keycloak/.env}
       KC_HTTP_ENABLED: "true"
+      TTS_PROFILE_SYNC_URL: ${TTS_PROFILE_SYNC_URL:-}
+      TTS_PROFILE_SYNC_SECRET: ${TTS_PROFILE_SYNC_SECRET:-}
       KC_HOSTNAME: http://localhost:8080
       KC_HEALTH_ENABLED: "true"
+      TTS_EMAIL_PIN_ENABLED: ${TTS_EMAIL_PIN_ENABLED:-true}
     mem_limit: 1g
     ports:
       - "127.0.0.1:8080:8080"

@@ -1,0 +1,21 @@
+ARG KEYCLOAK_VERSION=26.8.0
+FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} AS keycloak
+
+FROM eclipse-temurin:21-jdk AS provider
+COPY --from=keycloak /opt/keycloak/lib/lib/main /keycloak-lib
+COPY email-pin/src /src
+RUN mkdir /classes \
+    && javac --release 21 -encoding UTF-8 -cp '/keycloak-lib/*' -d /classes /src/vn/text2speech/auth/*.java \
+    && cp -R /src/resources/. /classes/ \
+    && jar --create --file /email-pin.jar -C /classes .
+
+FROM eclipse-temurin:21-jdk AS sync
+COPY --from=keycloak /opt/keycloak/lib/lib/main /keycloak-lib
+COPY profile-sync /src
+RUN mkdir /classes && javac --release 21 -cp '/keycloak-lib/*' -d /classes /src/ProfileSync.java \
+    && jar --create --file /sync.jar -C /classes . -C /src META-INF
+
+FROM keycloak
+ENV KC_FEATURES=update-email
+COPY --from=provider /email-pin.jar /opt/keycloak/providers/email-pin.jar
+COPY --from=sync /sync.jar /opt/keycloak/providers/profile-sync.jar
