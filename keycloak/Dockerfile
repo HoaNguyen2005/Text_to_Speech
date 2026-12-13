@@ -4,12 +4,14 @@ COPY --from=kc /opt/keycloak/lib/lib/main /keycloak-lib
 RUN --mount=type=bind,target=/build \
     set -eu; src=/build/profile-sync; \
     if [ -d /build/keycloak/profile-sync ]; then src=/build/keycloak/profile-sync; fi; \
-    mkdir /classes; javac --release 21 -cp '/keycloak-lib/*' -d /classes "$src/ProfileSync.java"; \
-    jar --create --file /sync.jar -C /classes . -C "$src" META-INF
+    auth="$src/../email-pin/src"; \
+    mkdir /classes; javac --release 21 -encoding UTF-8 -cp '/keycloak-lib/*' -d /classes "$src/ProfileSync.java" "$auth"/vn/text2speech/auth/*.java; \
+    cp -R "$src/META-INF" /classes/; cp -R "$auth/resources/." /classes/; \
+    jar --create --file /sync.jar -C /classes .
 FROM kc
 COPY --from=sync /sync.jar /opt/keycloak/providers/profile-sync.jar
 
-ENV KC_DB=postgres \
+ENV TTS_EMAIL_PIN_ENABLED=true KC_FEATURES=update-email KC_DB=postgres \
     KC_HEALTH_ENABLED=true
 
 # Render can build from the repository root. Local builds also accept ./keycloak.
