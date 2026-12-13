@@ -16,6 +16,6 @@ RUN mkdir /classes && javac --release 21 -cp '/keycloak-lib/*' -d /classes /src/
     && jar --create --file /sync.jar -C /classes . -C /src META-INF
 
 FROM keycloak
-ENV KC_FEATURES=update-email
+ENV KC_FEATURES=update-email KC_SPI_EMAIL_SENDER__PROVIDER=tts-apps-script
 COPY --from=provider /email-pin.jar /opt/keycloak/providers/email-pin.jar
 COPY --from=sync /sync.jar /opt/keycloak/providers/profile-sync.jar

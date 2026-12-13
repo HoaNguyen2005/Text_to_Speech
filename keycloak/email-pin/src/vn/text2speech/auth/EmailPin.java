@@ -83,8 +83,8 @@ final class EmailPin {
                     .setUser(user).send(purpose.title + "Subject", "tts-pin.ftl",
                             new java.util.HashMap<>(Map.of("pin", code, "purpose", purpose.title)));
         } catch (EmailException error) {
-            // SMTP errors can include recipient addresses. Keep them out of the PIN flow logs.
-            LOG.log(System.Logger.Level.WARNING, "Could not send a Text2Speech verification code via realm SMTP.");
+            // Transport errors may contain recipient details.
+            LOG.log(System.Logger.Level.WARNING, "Could not send a Text2Speech verification code.");
             return "ttsPinDeliveryFailed";
         }
 

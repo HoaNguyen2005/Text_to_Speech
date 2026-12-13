@@ -12,6 +12,7 @@ FROM kc
 COPY --from=sync /sync.jar /opt/keycloak/providers/profile-sync.jar
 
 ENV TTS_EMAIL_PIN_ENABLED=true KC_FEATURES=update-email KC_DB=postgres \
+    KC_SPI_EMAIL_SENDER__PROVIDER=tts-apps-script \
     KC_HEALTH_ENABLED=true
 
 # Render can build from the repository root. Local builds also accept ./keycloak.

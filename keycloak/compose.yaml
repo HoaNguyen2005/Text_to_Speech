@@ -56,6 +56,8 @@ services:
       KC_HOSTNAME: http://localhost:8080
       KC_HEALTH_ENABLED: "true"
       TTS_EMAIL_PIN_ENABLED: ${TTS_EMAIL_PIN_ENABLED:-true}
+      TTS_APPS_SCRIPT_URL: ${TTS_APPS_SCRIPT_URL:-}
+      TTS_APPS_SCRIPT_SECRET: ${TTS_APPS_SCRIPT_SECRET:-}
     mem_limit: 1g
     ports:
       - "127.0.0.1:8080:8080"
