@@ -1,4 +1,13 @@
-FROM quay.io/keycloak/keycloak:26.8.0
+FROM quay.io/keycloak/keycloak:26.8.0 AS kc
+FROM eclipse-temurin:21-jdk AS sync
+COPY --from=kc /opt/keycloak/lib/lib/main /keycloak-lib
+RUN --mount=type=bind,target=/build \
+    set -eu; src=/build/profile-sync; \
+    if [ -d /build/keycloak/profile-sync ]; then src=/build/keycloak/profile-sync; fi; \
+    mkdir /classes; javac --release 21 -cp '/keycloak-lib/*' -d /classes "$src/ProfileSync.java"; \
+    jar --create --file /sync.jar -C /classes . -C "$src" META-INF
+FROM kc
+COPY --from=sync /sync.jar /opt/keycloak/providers/profile-sync.jar
 
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true
