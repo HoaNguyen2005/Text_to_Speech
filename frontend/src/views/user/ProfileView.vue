@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import api from '@/services/api';
-import { session, manageAccount, refreshSession } from '@/services/auth';
+import { session, openProfileAction, refreshSession } from '@/services/auth';
 import {useAccountTier} from '@/composables/useAccountTier';
 import AccountUsage from '@/components/AccountUsage.vue';
 import PaymentHistory from '@/components/PaymentHistory.vue';
@@ -12,6 +12,7 @@ const form = ref({ fullName: '', gender: 'other', profile_version: 0 });
 let loadedProfile;
 const loading = ref(true);
 const saving = ref(false);
+const openingAction = ref(false);
 const failed = ref(false);
 const {tier,openUpgrade}=useAccountTier();
 
@@ -55,7 +56,7 @@ async function load() {
 }
 
 async function save() {
-  if (saving.value) return;
+  if (saving.value || openingAction.value) return;
   saving.value = true;
   try {
     const { data } = await api.patch('/api/auth/me', { ...form.value, fullName: form.value.fullName.trim() });
@@ -66,6 +67,20 @@ async function save() {
     notify(error.response?.data?.error || 'Không lưu được thông tin cá nhân.', { kind: 'error' });
   } finally {
     saving.value = false;
+  }
+}
+
+async function openAccountChange(action) {
+  if (saving.value || openingAction.value) return;
+  openingAction.value = true;
+  try {
+    await openProfileAction(action);
+  } catch {
+    notify(action === 'UPDATE_PASSWORD'
+      ? 'Không mở được trang đổi mật khẩu. Hãy thử lại.'
+      : 'Không mở được trang đổi email. Hãy thử lại.', { kind: 'error' });
+  } finally {
+    openingAction.value = false;
   }
 }
 
@@ -94,29 +109,38 @@ onMounted(load);
           <small class="text-muted">{{ session.user.email }}</small>
         </div>
       </div>
-      <form class="profile-form" @submit.prevent="save"><fieldset :disabled="saving">
-        <div class="field"><label for="profile-name">{{ $t('Họ và tên') }}</label><input id="profile-name" v-model="form.fullName" class="input" required maxlength="200" autocomplete="name" /></div>
-        <div class="field"><label for="profile-gender">{{ $t('Giới tính') }}</label><select id="profile-gender" v-model="form.gender" class="input"><option value="male">{{ $t('Nam') }}</option><option value="female">{{ $t('Nữ') }}</option><option value="other">{{ $t('Khác') }}</option></select></div>
-        <div class="field"><label for="profile-email">Email</label><input id="profile-email" :value="session.user.email" class="input" readonly type="email" /></div>
-      </fieldset><button type="submit" class="btn primary" :disabled="saving||!form.fullName.trim()"><LoadingRing v-if="saving" /><UiIcon v-else name="check" />{{ $t(saving?'Đang lưu…':'Lưu thay đổi') }}</button></form>
-    </section>
-    <div class="studio-stack">
-      <section class="panel" :class="'tier-panel-' + tierClass">
-        <h2>{{ $t('Tài khoản của bạn') }}</h2>
-        <div class="profile-plan-wrap">
-          <span class="tier-sparkle-wrap" :class="tierClass !== 'free' ? 'is-' + tierClass : ''">
-            <span class="profile-plan" :class="tierTextClass">{{ tierLabel }}</span>
-          </span>
+      <form class="profile-form" @submit.prevent="save">
+        <fieldset :disabled="saving || openingAction">
+          <div class="field"><label for="profile-name">{{ $t('Họ và tên') }}</label><input id="profile-name" v-model="form.fullName" class="input" required maxlength="200" autocomplete="name" /></div>
+          <div class="field"><label for="profile-gender">{{ $t('Giới tính') }}</label><select id="profile-gender" v-model="form.gender" class="input"><option value="male">{{ $t('Nam') }}</option><option value="female">{{ $t('Nữ') }}</option><option value="other">{{ $t('Khác') }}</option></select></div>
+          <div class="field"><label for="profile-email">Email</label><input id="profile-email" :value="session.user.email" class="input" readonly type="email" /></div>
+        </fieldset>
+        <div class="profile-actions">
+          <button type="submit" class="btn primary" :disabled="saving || openingAction || !form.fullName.trim()">
+            <LoadingRing v-if="saving" /><UiIcon v-else name="check" />{{ $t(saving ? 'Đang lưu…' : 'Lưu thay đổi') }}
+          </button>
+          <button type="button" class="btn" :disabled="saving || openingAction" @click="openAccountChange('UPDATE_PASSWORD')">
+            <UiIcon name="shield" />{{ $t('Đổi mật khẩu') }}
+          </button>
+          <button type="button" class="btn" :disabled="saving || openingAction" @click="openAccountChange('UPDATE_EMAIL')">
+            <UiIcon name="edit" />{{ $t('Đổi email') }}
+          </button>
         </div>
-        <p v-if="tier?.subscription_expires_at" class="text-muted">{{ $t('Có hiệu lực đến {0}',[new Date(tier.subscription_expires_at).toLocaleDateString($locale)]) }}</p>
-        <p v-else-if="tierClass!=='free'" class="text-muted">{{ $t('Không giới hạn thời hạn') }}</p>
-        <button type="button" class="btn primary full profile-upgrade" @click="openUpgrade()"><UiIcon name="arrow" />{{ $t('Nâng cấp / Gia hạn gói') }}</button>
-        <AccountUsage :show-upgrade="false" />
-      </section>
-      <section class="panel"><h2>{{ $t('Bảo mật tài khoản') }}</h2><p class="text-muted">{{ $t('Quản lý email, mật khẩu và các phiên đăng nhập.') }}</p><button class="btn" type="button" @click="manageAccount"><UiIcon name="shield" />{{ $t('Quản lý tài khoản') }}</button></section>
-    </div>
+      </form>
+    </section>
+    <section class="panel" :class="'tier-panel-' + tierClass">
+      <h2>{{ $t('Tài khoản của bạn') }}</h2>
+      <div class="profile-plan-wrap">
+        <span class="tier-sparkle-wrap" :class="tierClass !== 'free' ? 'is-' + tierClass : ''">
+          <span class="profile-plan" :class="tierTextClass">{{ tierLabel }}</span>
+        </span>
+      </div>
+      <p v-if="tier?.subscription_expires_at" class="text-muted">{{ $t('Có hiệu lực đến {0}',[new Date(tier.subscription_expires_at).toLocaleDateString($locale)]) }}</p>
+      <p v-else-if="tierClass!=='free'" class="text-muted">{{ $t('Không giới hạn thời hạn') }}</p>
+      <button type="button" class="btn primary full profile-upgrade" @click="openUpgrade()"><UiIcon name="arrow" />{{ $t('Nâng cấp / Gia hạn gói') }}</button>
+      <AccountUsage :show-upgrade="false" />
+    </section>
   </div>
-  <section v-if="tier" class="panel plan-comparison"><h2>{{ $t('So sánh quyền lợi') }}</h2><div class="table-scroll" tabindex="0" role="region" :aria-label="$t('So sánh quyền lợi')"><table class="data-table"><thead><tr><th>{{ $t('Gói tài khoản') }}</th><th>{{ $t('Bài giảng / ngày') }}</th><th>{{ $t('Ký tự / bài') }}</th><th>{{ $t('Sách / ngày') }}</th><th>{{ $t('Phút / sách') }}</th><th>{{ $t('Giọng riêng') }}</th><th>{{ $t('AI chỉnh sửa / sách') }}</th></tr></thead><tbody><tr v-for="(item,key) in tier.catalog" :key="key" :class="{ 'is-current-plan': key === tierClass }"><td><span class="pill" :class="key !== 'free' ? key : ''"><span :class="key !== 'free' ? `tier-text-${key}` : ''">{{ ({free:'Free',gold:'Gold',diamond:'Diamond'})[key] }}</span></span></td><td>{{ item.lecturesPerDay }}</td><td>{{ item.lectureChars.toLocaleString($locale) }}</td><td>{{ item.booksPerDay }}</td><td>{{ item.bookMinutes }}</td><td>{{ item.maxVoices }}</td><td>{{ item.maxRevisions??$t('Không giới hạn') }}</td></tr></tbody></table></div><button class="btn primary" type="button" @click="openUpgrade()">{{ $t('Xem bảng giá và nâng cấp') }}</button></section>
   <PaymentHistory v-if="!loading && !failed && session?.user?.role !== 'admin'" />
 </template>
 <style scoped>
@@ -134,15 +158,12 @@ onMounted(load);
 .profile-hero-meta small{font-size:12px;overflow-wrap:anywhere}
 .profile-form fieldset{border:0;padding:0;margin:0 0 24px;display:grid;gap:20px;min-width:0}
 .profile-form .input[readonly]{color:var(--muted);background:var(--surface-raised);border-color:var(--line);cursor:default}
+.profile-actions{display:flex;flex-wrap:wrap;gap:12px}
 .tier-panel-gold{border-color:var(--gold-border);background:linear-gradient(165deg,var(--gold-surface),var(--surface) 44%);box-shadow:0 8px 24px -16px var(--gold-glow)}
 .tier-panel-diamond{border-color:var(--diamond-border);background:linear-gradient(165deg,var(--diamond-surface),var(--surface) 44%);box-shadow:0 8px 24px -16px var(--diamond-glow)}
 .profile-plan-wrap{margin:10px 0 8px}
 .profile-plan{display:inline-block;font-size:30px;font-weight:700;line-height:1.2;letter-spacing:-0.02em;color:var(--accent)}
 .profile-upgrade{margin:12px 0 22px}
-.plan-comparison{margin:24px 0}
-.plan-comparison h2{margin:0 0 16px}
-.plan-comparison tr.is-current-plan{background:var(--accent-soft)}
-.plan-comparison>.btn{margin-top:18px}
 @container workspace (max-width:720px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.profile-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.profile-hero{padding:14px;gap:12px}.profile-avatar-hero{width:44px;height:44px;font-size:15px}}
