@@ -256,7 +256,7 @@ async function toggleProviderLock(provider) {
       <div class="panel-heading">
         <div>
           <h2 id="providers-heading">{{ $t('Quản lý bộ tạo giọng') }}</h2>
-          <p>{{ $t('Khóa hoặc mở khóa các bộ tạo giọng (Edge-TTS + OpenVoice, VieNeu-TTS) trên toàn hệ thống.') }}</p>
+          <p>{{ $t('Khóa hoặc mở khóa VieNeu-TTS trên toàn hệ thống.') }}</p>
         </div>
         <span class="pill">{{ ttsProviders.length }} {{ $t('bộ tạo giọng') }}</span>
       </div>

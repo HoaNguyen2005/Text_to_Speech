@@ -2,6 +2,7 @@
   "name": "text2speech-workspace",
   "private": true,
   "scripts": {
+    "test": "npm --prefix backend test && node keycloak/apps-script/check.js && npm --prefix frontend test",
     "build": "npm --prefix frontend run build",
     "start": "npm --prefix backend start",
     "dev": "npm --prefix frontend run dev",

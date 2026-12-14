@@ -1,17 +1,17 @@
 const db = require('../db/postgres');
 const TtsProvider = require('../models/tts_provider.model');
 const revision = 'vieneu-3.8.3-v3turbo-61b85e3d937fbbacb387714180e8182823512523';
-const defaultProvider = process.env.TTS_PROVIDER || 'edge';
+const defaultProvider = 'vieneu';
 const problem = (message, status = 400, code) => Object.assign(new Error(message), { status, ...(code ? { code } : {}) });
 
 function validate(value = defaultProvider) {
-    if (!['edge','vieneu'].includes(value)) throw Object.assign(new Error('Bản main chỉ hỗ trợ Edge-TTS + OpenVoice V2 và VieNeu-TTS. Hãy chọn lại bộ tạo giọng.'), {status:400});
+    if (value !== defaultProvider) throw problem('Bộ tạo giọng không còn được hỗ trợ. Hãy chọn lại giọng VieNeu-TTS.');
     return value;
 }
-function settings(provider = 'edge', preset, savedRevision) {
+function settings(provider = defaultProvider, preset, savedRevision) {
     validate(provider);
-    if (provider === 'vieneu' && savedRevision && savedRevision !== revision) throw new Error('Giọng VieNeu thuộc phiên bản khác. Hãy dùng đúng model đã lưu hoặc tạo yêu cầu mới.');
-    return {provider, ...(provider === 'vieneu' ? {model_revision:revision, ...(preset ? {preset} : {})} : {})};
+    if (savedRevision && savedRevision !== revision) throw new Error('Giọng VieNeu thuộc phiên bản khác. Hãy dùng đúng model đã lưu hoặc tạo yêu cầu mới.');
+    return {provider, model_revision:revision, ...(preset ? {preset} : {})};
 }
 const voices = [
     {voice_id:'vieneu-hai-dang',name:'Hải Đăng',gender:'male',preset:'Hải Đăng'},
@@ -21,16 +21,6 @@ const voices = [
 ].map(voice=>({...voice,nation:'vi',file_path:'',provider:'vieneu',model_revision:revision}));
 
 const defaultRecords = [
-    {
-        _id: '00000000000000000000ed6e',
-        provider_id: 'edge',
-        name: 'Edge-TTS + OpenVoice',
-        description: 'Tổng hợp giọng đọc tiếng Việt tốc độ cao kết hợp chuyển đổi âm sắc OpenVoice V2.',
-        engine_label: 'Microsoft Neural + OpenVoice V2',
-        model_revision: 'openvoice-v2',
-        is_active: true,
-        sort_order: 1,
-    },
     {
         _id: '00000000000000000071e9e0',
         provider_id: 'vieneu',
@@ -51,7 +41,7 @@ async function syncFromDb(force = false) {
     if (!db.isConnected()) return providerState;
     if (!force && syncedAt && Date.now() - syncedAt < CACHE_TTL_MS) return providerState;
     try {
-        const rows = await TtsProvider.find({}).sort({ sort_order: 1 }).lean();
+        const rows = await TtsProvider.find({ provider_id: defaultProvider }).sort({ sort_order: 1 }).lean();
         if (Array.isArray(rows) && rows.length) {
             providerState = rows;
             syncedAt = Date.now();
@@ -63,8 +53,7 @@ async function syncFromDb(force = false) {
 }
 
 function decorate(item) {
-    const { standardVoices } = require('../config/book');
-    const standard_voice_count = standardVoices.filter((voice) => (voice.provider || 'edge') === item.provider_id).length;
+    const standard_voice_count = voices.length;
     return {
         _id: item._id,
         provider_id: item.provider_id,
@@ -92,7 +81,7 @@ async function ensureActive(providerId) {
     await syncFromDb();
     const record = providerState.find((item) => item.provider_id === provider);
     if (record && record.is_active === false) {
-        throw problem('Bộ tạo giọng này đang tạm khóa bởi quản trị viên. Hãy chọn bộ tạo giọng khác.', 403, 'TTS_PROVIDER_LOCKED');
+        throw problem('Quản trị viên đang tạm khóa VieNeu-TTS. Vui lòng thử lại sau.', 403, 'TTS_PROVIDER_LOCKED');
     }
     return provider;
 }

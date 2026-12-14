@@ -10,6 +10,22 @@ from core_tts.audio_files import run_ffmpeg
 MODEL_REVISION = 'vieneu-3.8.3-v3turbo-61b85e3d937fbbacb387714180e8182823512523'
 
 
+def service_url():
+    return os.getenv('VIENEU_URL', 'http://127.0.0.1:8001').rstrip('/')
+
+
+def check_ready():
+    try:
+        with urlopen(service_url() + '/health/ready', timeout=3) as response:
+            status = json.load(response)
+    except (OSError, ValueError):
+        raise HTTPException(503, 'VieNeu-TTS chưa sẵn sàng.') from None
+    if not isinstance(status, dict) or status.get('status') != 'ok' or status.get('model_revision') != MODEL_REVISION:
+        raise HTTPException(503, 'Kiểm tra phiên bản VieNeu-TTS.')
+    return {'status': 'ok', 'device': status.get('device'), 'gpu_name': status.get('gpu_name'),
+            'model_revision': MODEL_REVISION}
+
+
 def synthesize(request, sample, destination, secret):
     if request.model_revision != MODEL_REVISION:
         raise ValueError('Phiên bản VieNeu không khớp yêu cầu.')
@@ -24,7 +40,7 @@ def synthesize(request, sample, destination, secret):
             if not clip.is_file():
                 run_ffmpeg(['-i', str(sample), '-t', '8', '-ar', '24000', '-ac', '1', '-c:a', 'pcm_s16le', str(clip)])
             payload['reference_path'] = str(clip)
-        url = os.getenv('VIENEU_URL', 'http://127.0.0.1:8001').rstrip('/')
+        url = service_url()
         upstream = Request(url + '/synthesize', data=json.dumps(payload).encode(),
             headers={'Content-Type': 'application/json', 'X-Book-Engine-Secret': secret})
         try:
@@ -45,7 +61,8 @@ def synthesize(request, sample, destination, secret):
         if Path(result['output_path']).resolve() != generated.resolve() or result.get('model_revision') != MODEL_REVISION:
             raise RuntimeError('Đường dẫn hoặc phiên bản VieNeu không hợp lệ.')
         rate = request.rate_percent or 0
-        run_ffmpeg(['-i', str(generated), '-af', f'atempo={1 + rate / 100:.4f}',
+        filters = ['-af', f'atempo={1 + rate / 100:.4f}'] if rate else []
+        run_ffmpeg(['-i', str(generated), *filters,
                     '-ar', '24000', '-ac', '1', '-c:a', 'pcm_s16le', str(destination)])
     finally:
         generated.unlink(missing_ok=True)

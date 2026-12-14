@@ -23,15 +23,14 @@ function checked(id,file) {
     return artifact.localPath(id, file, 'Không tạo được giọng nghe mẫu. Hãy thử lại.');
 }
 async function sample(provider,id) {
-    providers.validate(provider);
-    const voice=config.standardVoices.find(v=>v.voice_id===id&&(v.provider||'edge')===provider);
+    await providers.ensureActive(provider);
+    const voice=config.standardVoices.find(v=>v.voice_id===id&&v.provider===provider);
     if(!voice)throw problem(404,'Không tìm thấy giọng đọc.');
     const text='Xin chào! Đây là giọng đọc bạn đang nghe thử. Chúc bạn một ngày tốt lành.';
     const options=providers.settings(provider,voice.preset,voice.model_revision);
     const hash=crypto.createHash('sha256').update(JSON.stringify(['voice-demo-1',text,voice,options])).digest('hex');
     const output=path.join(directory,`voice-demo-${hash}.mp3`);
     try {await fs.access(output);return output;}catch{}
-    await providers.ensureActive(provider);
     const owner=crypto.randomUUID(),jobId=crypto.randomBytes(12).toString('hex');
     let claimed,lost=false;
     try {claimed=await WorkerLease.findOneAndUpdate({_id:'voice-preset-demo',until:{$lte:new Date()}},{$set:{owner,until:new Date(Date.now()+90000)}},{upsert:true});}

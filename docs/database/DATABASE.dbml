@@ -92,6 +92,19 @@ Table book_previews {
   "error" text [not null]
 }
 
+Table main_book_previews {
+  "_id" text [pk, not null]
+  "user_id" text [not null]
+  "job_id" text [not null]
+  "signature" text [not null]
+  "status" text [not null]
+  "owner" text [not null]
+  "lease_until" timestamptz [not null]
+  "expires_at" timestamptz [not null]
+  "result" jsonb
+  "error" text [not null]
+}
+
 Table data_migrations {
   "id" text [pk, not null]
   "source_digest" text [not null]
@@ -155,6 +168,19 @@ Table schema_migrations {
   "applied_at" timestamptz [not null]
 }
 
+Table tts_providers {
+  "_id" text [pk, not null]
+  "provider_id" text [not null, unique]
+  "name" text [not null]
+  "description" text [not null]
+  "engine_label" text [not null]
+  "model_revision" text [not null]
+  "is_active" boolean [not null]
+  "sort_order" integer [not null]
+  "createdAt" timestamptz [not null]
+  "updatedAt" timestamptz [not null]
+}
+
 Table users {
   "_id" text [pk, not null]
   "email" text [not null, unique]
@@ -187,9 +213,17 @@ Table voices {
   "updatedAt" timestamptz
   "class" text [not null]
   "description" text [not null]
+  "nation" text [not null]
 }
 
 Table worker_leases {
+  "_id" text [pk, not null]
+  "owner" text
+  "until" timestamptz
+  "legacy_data" jsonb [not null]
+}
+
+Table main_worker_leases {
   "_id" text [pk, not null]
   "owner" text
   "until" timestamptz
@@ -203,7 +237,9 @@ Ref: book_job_requests."user_id" > users."_id" [delete: restrict]
 Ref: book_job_requests."_id" - book_job_runtime."job_id" [delete: cascade]
 Ref: book_job_requests."_id" - book_job_sources."job_id" [delete: cascade]
 Ref: book_previews."user_id" > users."_id" [delete: cascade]
+Ref: main_book_previews."user_id" > users."_id" [delete: cascade]
 Ref: book_previews."job_id" > book_job_requests."_id" [delete: cascade]
+Ref: main_book_previews."job_id" > book_job_requests."_id" [delete: cascade]
 Ref: book_job_requests."_id" - generated_lectures."book_job_id" [delete: restrict]
 Ref: generated_lectures."user_id" > users."_id" [delete: restrict]
 Ref: payment_orders."user_id" > users."_id" [delete: restrict]

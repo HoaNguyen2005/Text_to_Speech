@@ -31,8 +31,6 @@ function Get-ConfiguredDatabaseUrl {
     $candidates = @(
         (Join-Path $taskRoot '.env.local'),
         (Join-Path $taskRoot '.env'),
-        (Join-Path $taskRoot 'backend/.env.local'),
-        (Join-Path $taskRoot 'backend/.env.postgres.local'),
         (Join-Path $taskRoot 'backend/.env'),
         $envFile
     )
@@ -55,7 +53,7 @@ function Ensure-EnvFile {
         if ($ProvidedSecret) {
             $currentSecret = $ProvidedSecret.Trim()
         } else {
-            $localBooksEnv = Join-Path $taskRoot 'backend/.env.books.local'
+            $localBooksEnv = Join-Path $taskRoot 'backend/.env'
             if (Test-Path -LiteralPath $localBooksEnv) {
                 $line = Get-Content -LiteralPath $localBooksEnv | Where-Object { $_ -match '^BOOK_ENGINE_SECRET=(.+)$' } | Select-Object -First 1
                 if ($line -match '^BOOK_ENGINE_SECRET=(.+)$') { $currentSecret = $Matches[1].Trim() }
@@ -72,16 +70,10 @@ function Ensure-EnvFile {
             "BOOK_ENGINE_SECRET=$currentSecret",
             'BOOK_ARTIFACT_ROOT=/app/backend/data/book-audio',
             'AUDIO_ROOT=/app/backend/public/audio',
-            'OPENVOICE_CHECKPOINT_DIR=/app/engine/checkpoints/converter',
-            'OPENVOICE_MODEL_REVISION=ea66dc9353e660b1dbbe0bebebd4c2d8b105483c',
-            'SILERO_VAD_BACKEND=package',
-            'OPENVOICE_WATERMARK=0',
             'HF_HOME=/home/tts/.cache/huggingface',
             'TORCH_HOME=/home/tts/.cache/torch',
-            'NUMBA_CACHE_DIR=/home/tts/.cache/numba',
             'XDG_CACHE_HOME=/home/tts/.cache',
-            'VIENEU_URL=http://vieneu:8001',
-            'EDGE_TTS_MAX_CONCURRENCY=4'
+            'VIENEU_URL=http://vieneu:8001'
         ) -join "`n"
         [System.IO.File]::WriteAllText($envFile, $content + "`n")
         Write-Host "[GPU NODE] Da tao/cap nhat file cau hinh: $envFile" -ForegroundColor Green
@@ -270,9 +262,8 @@ function Invoke-NativeGpuNode {
     $cloudflaredExe = Join-Path $runtimeDir 'cloudflared.exe'
     $bookAudioDir = Join-Path $taskRoot 'backend/data/book-audio'
     $publicAudioDir = Join-Path $taskRoot 'backend/public/audio'
-    $checkpointDir = Join-Path $engineDir 'checkpoints/converter'
 
-    New-Item -ItemType Directory -Force -Path $bookAudioDir, (Join-Path $publicAudioDir 'samples'), (Join-Path $publicAudioDir 'generated'), $checkpointDir | Out-Null
+    New-Item -ItemType Directory -Force -Path $bookAudioDir, (Join-Path $publicAudioDir 'samples'), (Join-Path $publicAudioDir 'generated') | Out-Null
 
     switch ($Action) {
         'build' {
@@ -280,15 +271,12 @@ function Invoke-NativeGpuNode {
             if (-not (Test-Path -LiteralPath (Join-Path $backendDir 'node_modules/pg'))) {
                 npm --prefix $backendDir install
             }
-            if (-not (Test-Path -LiteralPath $enginePy)) { throw "Khong tim thay $enginePy" }
-            & $enginePy -m pip install -q edge-tts==7.3.1 silero-vad==6.2.1
-            if (-not (Test-Path -LiteralPath $vieneuPy)) {
-                python -m venv (Join-Path $vieneuDir '.venv')
-                & $vieneuPy -m pip install --no-deps vieneu==3.8.3 librosa==0.11.0 kaldi-native-fbank==1.22.5 sea-g2p==0.10.0
-                $engineSite = (Resolve-Path (Join-Path $engineDir 'venv/Lib/site-packages')).Path
-                $vieneuSite = (Resolve-Path (Join-Path $vieneuDir '.venv/Lib/site-packages')).Path
-                Set-Content -Path (Join-Path $vieneuSite 'zz_engine_shared.pth') -Value $engineSite -Encoding Ascii
-            }
+            if (-not (Test-Path -LiteralPath $enginePy)) { python -m venv (Join-Path $engineDir 'venv') }
+            & $enginePy -m pip install -r (Join-Path $engineDir 'requirements.txt')
+            if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc Engine.' }
+            if (-not (Test-Path -LiteralPath $vieneuPy)) { python -m venv (Join-Path $vieneuDir '.venv') }
+            & $vieneuPy -m pip install -r (Join-Path $vieneuDir 'requirements.txt') 'vieneu[cuda]==3.8.3'
+            if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc VieNeu CUDA.' }
             if (-not (Test-Path -LiteralPath $cloudflaredExe)) {
                 Invoke-WebRequest -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile $cloudflaredExe -UseBasicParsing
             }
@@ -306,13 +294,8 @@ function Invoke-NativeGpuNode {
                 BOOK_ENGINE_SECRET       = $resolvedSecret
                 BOOK_ARTIFACT_ROOT       = $bookAudioDir
                 AUDIO_ROOT               = $publicAudioDir
-                OPENVOICE_CHECKPOINT_DIR = $checkpointDir
-                OPENVOICE_MODEL_REVISION = 'ea66dc9353e660b1dbbe0bebebd4c2d8b105483c'
-                SILERO_VAD_BACKEND       = 'package'
-                OPENVOICE_WATERMARK      = '0'
                 VIENEU_URL               = 'http://127.0.0.1:8001'
                 VIENEU_DEVICE            = 'cuda'
-                EDGE_TTS_MAX_CONCURRENCY = '4'
                 ENGINE_HOST              = '0.0.0.0'
                 ENGINE_NODE_ROLE         = 'gpu'
                 TUNNEL_METRICS_URL       = 'http://127.0.0.1:2000/metrics'
@@ -334,11 +317,11 @@ function Invoke-NativeGpuNode {
 
             if (-not $engineHealthy) {
                 Stop-NativeService -Name 'engine'
-                Write-Host "[GPU NODE] Dang khoi chay Engine OpenVoice V2 + Edge-TTS tren GPU RTX 4060 (cong 8000)..." -ForegroundColor Cyan
+                Write-Host "[GPU NODE] Dang khoi chay Engine VieNeu-TTS tren GPU RTX 4060 (cong 8000)..." -ForegroundColor Cyan
                 Start-DetachedService -Name 'engine' -WorkingDir $engineDir -EnvVars $commonEnv `
                     -CommandLine "`"$enginePy`" -X utf8 -u main.py"
 
-                for ($i = 0; $i -lt 45; $i++) {
+                for ($i = 0; $i -lt 450; $i++) {
                     Start-Sleep -Seconds 2
                     try {
                         $eh = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health/ready' -TimeoutSec 5

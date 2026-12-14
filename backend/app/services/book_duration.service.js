@@ -24,7 +24,7 @@ async function readingKey(voice, mode) {
     }
     // Whitelist ordered values: PostgreSQL JSONB can reorder object properties.
     return content.hash(JSON.stringify([VERSION, mode, voice.voice_id, voice.file_path || '', voice.gender,
-        voice.provider || 'edge', voice.model_revision || '', voice.preset || '', revision]));
+        voice.provider, voice.model_revision || '', voice.preset || '', revision]));
 }
 async function calibrate(job, context, options = {}) {
     const voice = context.checkpoint.voice;
@@ -38,7 +38,7 @@ async function calibrate(job, context, options = {}) {
     const audio = await context.timed('calibration', () => context.engine('part', {
         job_id: String(job._id), part_id: content.hash(`${key}:${sample}`), text: sample,
         mode: job.voice_mode, gender: voice.gender, style: 'normal', reference_key: key,
-        ...providers.settings(voice.provider || 'edge', voice.preset, voice.model_revision),
+        ...providers.settings(voice.provider, voice.preset, voice.model_revision),
         reference_audio_url: referenceUrl,
         reference_file: voice.file_path ? path.basename(voice.file_path) : undefined,
         rate_percent: 0, pitch_hz: 0, pause_ms: 0,

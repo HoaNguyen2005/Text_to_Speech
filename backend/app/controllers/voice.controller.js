@@ -35,7 +35,7 @@ exports.getAllVoices = async (req, res) => {
 exports.getDescriptionTranslations = async (req, res) => {
     const keys = req.body?.keys;
     if (!Array.isArray(keys) || keys.length > 24 || keys.some(key =>
-        typeof key !== 'string' || (!isValidId(key) && !/^preset:(?:edge|vieneu):[a-zA-Z0-9_-]{1,80}$/.test(key)))) {
+        typeof key !== 'string' || (!isValidId(key) && !/^preset:vieneu:[a-zA-Z0-9_-]{1,80}$/.test(key)))) {
         return res.status(400).json({ error: 'Danh sách mã giọng không hợp lệ.' });
     }
     const ids = keys.filter(isValidId);

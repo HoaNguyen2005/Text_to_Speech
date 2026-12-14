@@ -1,7 +1,6 @@
-# Keycloak + PostgreSQL local — Phase 2 và 3
+# Keycloak — Xác thực và Giao diện Text2Speech
 
-Để bật web đã cấu hình, dùng [hướng dẫn chạy dự án](../README.md#chạy-trên-máy-hiện-tại).
-Tài liệu này ghi lại cách dựng Keycloak và chuyển tài khoản lần đầu. Nếu cần sửa giao diện xác thực, xem [THEME.md](THEME.md).
+Để bật web đã cấu hình local, dùng [hướng dẫn chạy dự án](../README.md#chạy-trên-máy-mới). Tài liệu này mô tả cách cấu hình realm, service account, theme giao diện và triển khai Keycloak.
 
 ## Triển khai Keycloak lên Render
 
@@ -11,7 +10,7 @@ Build image production từ thư mục gốc của repo:
 docker build -t text2speech-keycloak:26.8.0 ./keycloak
 ```
 
-1. Chạy `./keycloak/backup.ps1` để sao lưu PostgreSQL của Keycloak. Phục hồi bản sao vào một PostgreSQL tạm trước, chuyển các bảng Keycloak sang schema `keycloak`, rồi sao lưu riêng schema này để nhập vào project Supabase dành cho Keycloak. Giữ schema `keycloak` ngoài danh sách schema của Data API. Kiểm tra ba ID tài khoản vẫn khớp hồ sơ trong database ứng dụng.
+1. Chạy `./keycloak/backup.ps1` để sao lưu PostgreSQL của Keycloak. Phục hồi bản sao vào một PostgreSQL tạm trước, chuyển các bảng Keycloak sang schema `keycloak`, rồi sao lưu riêng schema này để nhập vào project Supabase dành cho Keycloak. Giữ schema `keycloak` ngoài danh sách schema của Data API. Kiểm tra các ID tài khoản vẫn khớp hồ sơ trong database ứng dụng.
 2. Tạo Web Service Docker riêng trên Render. Để trống **Root Directory**, nhập `./keycloak/Dockerfile` vào **Dockerfile Path** và đặt **Docker Build Context Directory** là `.`. Image chạy `start --optimized` trên cổng `10000`. Dùng `/realms/tts-local/.well-known/openid-configuration` làm đường dẫn health check sau khi phục hồi realm.
 3. Đặt các biến sau trong Environment của Web Service. Lấy hostname từ **Connect → Session pooler** và tải chứng chỉ CA từ **Database Settings → SSL Configuration** của project Supabase dành cho Keycloak. Thêm chứng chỉ vào Render dưới dạng Secret File có tên `supabase-prod-ca-2021.crt`.
 
@@ -24,168 +23,94 @@ docker build -t text2speech-keycloak:26.8.0 ./keycloak
 | `KC_DB_SCHEMA` | `keycloak` |
 | `KC_DB_POOL_MAX_SIZE` | `5` cho môi trường triển khai ban đầu |
 
-4. Mở endpoint discovery và kiểm tra `issuer` là `<URL HTTPS>/realms/tts-local`. Kiểm tra đăng nhập và tài khoản quản trị với realm đã phục hồi. Nếu dùng xác minh email hoặc đặt lại mật khẩu online, cấu hình SMTP có thể truy cập từ Render.
+4. Mở endpoint discovery và kiểm tra `issuer` là `<URL HTTPS>/realms/tts-local`. Kiểm tra đăng nhập và tài khoản quản trị với realm đã phục hồi. Image production gửi email qua Google Apps Script. Cấu hình `TTS_APPS_SCRIPT_URL` và `TTS_APPS_SCRIPT_SECRET` trong môi trường riêng của Keycloak. Xem [mã dịch vụ gửi thư](apps-script/).
 5. Đặt `KEYCLOAK_URL` và `KEYCLOAK_INTERNAL_URL` trên Backend Render theo URL HTTPS đã xác minh. Đặt `VITE_KEYCLOAK_URL` trên Cloudflare Pages rồi build lại frontend. Thử đăng nhập, mở lịch sử của tài khoản cũ và kiểm tra quyền admin trước khi dừng Keycloak local.
 
-## Trạng thái
+## Cơ chế xác thực hiện tại
 
-Hồ sơ dùng một trường **Họ tên** (`firstName`); `lastName` đã bỏ khỏi cấu hình User Profile và biểu mẫu local. `configure_keycloak_local.js` giữ quy tắc này khi cấu hình lại realm. Khi đưa mã lên môi trường khác, cần cập nhật User Profile của realm đó; build lại image không tự đổi cấu hình realm đã tồn tại. API lưu hồ sơ phải gửi lại thông tin tài khoản hiện có, vì Keycloak PUT có thể xóa email nếu bỏ qua trường này.
+- Realm `tts-local` có roles `user`/`admin`, client SPA `tts-frontend` (Authorization Code + PKCE S256) và client API `tts-backend` (bearer-only). Access token được cấu hình audience `tts-backend` và claim `mongoUserId`.
+- Hồ sơ dùng một trường **Họ tên** (`firstName`) và `gender`; `lastName` đã bỏ khỏi cấu hình User Profile và biểu mẫu đăng ký. API cập nhật hồ sơ gửi lại toàn bộ representation hiện có để không làm mất email khi đổi tên hoặc giới tính.
+- Backend dùng `jose`/JWKS để xác thực RS256 access token, kiểm tra issuer, audience, trạng thái tài khoản và phiên SSO còn sống qua Keycloak Admin API (service account `tts-admin-service`).
 
-Stack local đã chạy; realm `tts-local` có roles `user`/`admin`, client SPA `tts-frontend` (Authorization Code + PKCE S256) và client API `tts-backend` (bearer-only). Access token được cấu hình audience `tts-backend` và claim `mongoUserId`.
-
-Ngày 10/10/2026 đã sao chép và nhập **3 tài khoản thật, gồm 1 admin**. Cả 3 đang active. Thư đặt mật khẩu được giữ trong Mailpit trên máy, không gửi ra email bên ngoài.
-
-| Dịch vụ | Địa chỉ / dữ liệu |
-|---|---|
-| Keycloak Admin Console | http://localhost:8080/admin/ |
-| Mailpit | http://localhost:8025 |
-| PostgreSQL | Chỉ trong mạng Docker; lưu tài khoản/cấu hình Keycloak |
-| MongoDB migration | `mongodb://127.0.0.1:27018/tts_phase2_local`; bản sao metadata tài khoản |
-| MongoDB ứng dụng | Vẫn dùng `backend/.env`; công cụ sao chép chỉ đọc nguồn |
-
-**Cập nhật 13/10/2026: ứng dụng đã dùng auth Keycloak.** Đã liên kết 3 tài khoản trên MongoDB ứng dụng, giữ nguyên `_id` và dọn hash mật khẩu/JWT cũ sau backup. Hướng dẫn runtime, kiểm tra và chuyển đổi Phase 3 nằm trong [PHASE3.md](PHASE3.md). Các mục sao chép/import dưới đây ghi lại công cụ Phase 2, không phải thao tác cần lặp lại khi bật máy.
-
-## 1. Khởi chạy
-
-**Giao diện Text2Speech:** realm `tts-local` dùng theme riêng cho đăng nhập, đăng ký và
-đặt lại mật khẩu, mặc định tiếng Việt. Cách áp dụng/chỉnh sửa/deploy xem [THEME.md](THEME.md).
+## Khởi chạy và cấu hình local
 
 Cần Docker Desktop ở chế độ Linux containers và Node.js 22 trở lên. Từ repo root:
 
-Các bước dưới đây dành cho lần thiết lập Keycloak hoặc khôi phục môi trường local.
-
 ```powershell
-# Lần đầu, cài thư viện backend theo package-lock.json
-cd backend
-npm ci
-cd ..
+# Cài thư viện backend (nếu chưa cài)
+npm ci --prefix backend
 
-# Tạo secrets ngẫu nhiên; giữ các file đã tồn tại
+# Khởi tạo secrets local nếu dựng máy mới
 node backend/scripts/init_keycloak_local.js
 
-docker compose --env-file keycloak/.env -f keycloak/compose.yaml --profile migration up -d --wait
+# Khởi động stack hạ tầng local (PostgreSQL Keycloak, Mailpit, Keycloak)
+docker compose --env-file keycloak/.env -f keycloak/compose.yaml up -d --build --wait postgres mailpit keycloak
 
-# Khai báo thuộc tính mapping, chỉ administrator được sửa
+# Cấu hình service account tts-admin-service, User Profile và theme Text2Speech
 node backend/scripts/configure_keycloak_phase3.js
 ```
 
 Hai file cấu hình thật đều được Git bỏ qua:
-
 - `keycloak/.env`: phiên bản image, mật khẩu PostgreSQL và administrator của realm `master`.
-- `backend/.env.migration.local`: URL/realm Keycloak và URI MongoDB migration riêng.
-- `backend/.env.keycloak.local`: cấu hình runtime/service account backend; script Phase 3 tạo, không đưa secret vào frontend.
+- `backend/.env`: cấu hình runtime/service account backend; script `configure_keycloak_phase3.js` tạo tự động.
 
-Tài khoản bootstrap administrator hiện là `local-admin`; xem mật khẩu tại `KEYCLOAK_ADMIN_PASSWORD` trong `keycloak/.env`. Đây là administrator quản trị Keycloak, khác tài khoản role `admin` trong realm ứng dụng. Keycloak tạo bootstrap administrator dạng temporary; có thể tạo administrator lâu dài trong Admin Console rồi cập nhật credentials công cụ local.
+| Mục đích | Địa chỉ | Tài khoản |
+| --- | --- | --- |
+| Dùng TTS | http://localhost:5173 | Email/username và mật khẩu Keycloak của realm `tts-local` |
+| Hồ sơ Keycloak | http://localhost:8080/realms/tts-local/account/ | Cùng tài khoản dùng TTS |
+| Quản trị Keycloak | http://localhost:8080/admin/ | Administrator `master` (mặc định `local-admin`, mật khẩu trong `keycloak/.env`) |
+| Thư local (Mailpit) | http://localhost:8025 | Nhận link đặt/quên mật khẩu trong môi trường dev |
 
-Cổng công khai chỉ bind `127.0.0.1`. Keycloak dùng `start-dev`; cấu hình này dành cho máy phát triển. Phase 4 cần cấu hình HTTPS/hostname, database và secrets riêng cho môi trường deploy.
+Role `admin` của ứng dụng thuộc realm `tts-local`, không cấp quyền đăng nhập quản trị realm `master`. Để gửi lại link đặt mật khẩu cho tài khoản active còn thiếu mật khẩu trên local, chạy `node backend/scripts/prepare_keycloak_account_links.js --execute`.
 
-Realm JSON chỉ được import khi realm chưa tồn tại. Sửa `realm-export.json` không ghi đè realm hiện có; cấu hình profile được cập nhật bằng script ở trên.
+### Mã PIN qua email trên Docker
 
-## 2. Sao chép tài khoản nguồn sang local
+Keycloak local dùng `Dockerfile.local` để nạp module mã PIN vào realm `tts-local`. Email thử xuất hiện trong [Mailpit](http://localhost:8025). Mã có 6 số, dùng một lần, hết hạn sau 5 phút. Mỗi luồng đợi 60 giây trước khi gửi lại và giới hạn 5 lần nhập mã trong 5 phút cho một tài khoản.
+
+- **Đăng ký**. Người dùng xác minh email bằng PIN trước khi được đăng nhập. Thoát khỏi trang vẫn cần xác minh ở lần đăng nhập tiếp theo.
+- **Quên mật khẩu**. Nhập PIN để mở form đặt mật khẩu mới, sau đó đăng nhập lại. Form nhập mã vẫn xuất hiện khi địa chỉ đã điền chưa có tài khoản.
+- **Đổi mật khẩu**. Mở **Thông tin cá nhân → Đổi mật khẩu**. Keycloak yêu cầu xác thực gần nhất trước khi gửi PIN tới email của tài khoản.
+
+Chạy các lệnh sau khi Keycloak và Mailpit local đã sẵn sàng. Mỗi script tự tạo và xóa tài khoản thử.
 
 ```powershell
-# Chỉ đọc nguồn và báo số tài khoản
-node backend/scripts/copy_users_for_keycloak_local.js
+# Kiểm tra đường gửi thư SMTP của Keycloak
+node backend/scripts/check_keycloak_mailpit.js
 
-# Lưu snapshot metadata rồi upsert bản sao local
-node backend/scripts/copy_users_for_keycloak_local.js --execute
+# Kiểm tra ba luồng PIN qua biểu mẫu của Keycloak và hộp thư Mailpit
+node backend/scripts/check_keycloak_email_pin.js
+
+# Kiểm tra thêm giới hạn gửi lại và nhập mã
+node backend/scripts/check_keycloak_email_pin.js --cooldown
 ```
 
-Công cụ đọc URI nguồn từ `backend/.env`, giữ nguyên `_id`, và chỉ sao chép email, họ tên, gender, role, status. Không sao chép password hash hoặc `keycloakId` cũ; không cập nhật MongoDB nguồn. Bản snapshot metadata nằm trong `keycloak/backups/users-metadata-*.json`, được Git bỏ qua. Nó không phải backup đầy đủ database ứng dụng.
+Khi đưa lên online, cần đóng gói module vào image Render, cấu hình Brevo làm SMTP của realm và gửi thử tới hộp thư thật trước khi bật `TTS_EMAIL_PIN_ENABLED`. Module dùng API nội bộ Keycloak 26.8.0, nên chạy lại kiểm thử khi đổi phiên bản Keycloak.
 
-MongoDB local bổ sung chỉ phục vụ chuẩn bị migration. Đây không phải việc chuyển toàn bộ MongoDB ứng dụng từ Atlas về local.
+## Giao diện xác thực (Theme Text2Speech)
 
-Nếu Atlas không kết nối được, kiểm tra cluster, Network Access và kết nối máy. Script dùng IPv4. Không ghi URI/credentials nguồn vào log.
+Theme `text2speech` nằm trong `keycloak/themes/text2speech/login/`, kế thừa `keycloak.v2` của Keycloak 26.8.0, đồng bộ bảng màu sáng/tối (`palette.css`), ngôn ngữ `vi`/`en` (qua tham số `kc_locale` và cookie `tts_locale`) và popup thông báo góc màn hình với giao diện Vue.
 
-## 3. Nhập tài khoản vào Keycloak
+Áp dụng lại theme cho realm `tts-local` local đang chạy:
 
 ```powershell
-# Dry-run: không gọi Keycloak, không ghi database/index
-node backend/scripts/migrate_users_to_keycloak.js
-
-# Nhập bản sao local + gửi thư đặt mật khẩu tới Mailpit
-node backend/scripts/migrate_users_to_keycloak.js --execute --send-reset-email
+node backend/scripts/configure_keycloak_theme.js
 ```
 
-- Giữ `_id` MongoDB và lưu ID Keycloak vào `keycloakId` trên bản sao local.
-- Ghi `mongoUserId`, `legacyStatus`, `fullName`, `gender` vào profile Keycloak.
-- Ánh xạ role `user`/`admin`; `inactive`/`banned` trở thành disabled.
-- Không chuyển hash bcrypt. Tài khoản active nhận action `UPDATE_PASSWORD`.
-- Kiểm tra trùng email/username và mapping trước khi ghi; từ chối ghi đè liên kết của người khác.
-- Chạy lại giữ ID/credentials; marker `migrationResetEmailSent` tránh gửi lại thư đã ghi nhận thành công. Nếu tiến trình bị ngắt giữa gửi thư và ghi marker, lần chạy tiếp có thể gửi lại thư đó.
-- Các thuộc tính mapping chỉ administrator được sửa; người đăng ký không thể tự đặt `mongoUserId`.
-
-Công cụ chỉ chấp nhận Keycloak localhost và MongoDB port 27018 với database `tts_phase2_local` hoặc `tts_phase2_checks`; SMTP phải là Mailpit. Không dùng công cụ này để ghi trực tiếp dữ liệu production.
-
-## 4. Đặt mật khẩu và kiểm tra local
-
-### Phân biệt hai loại tài khoản
-
-| Mục đích | URL | Realm / thông tin đăng nhập |
-|---|---|---|
-| Quản trị Keycloak | http://localhost:8080/admin/ | `master`; username `KEYCLOAK_ADMIN_USERNAME` (mặc định `local-admin`), password `KEYCLOAK_ADMIN_PASSWORD` trong `keycloak/.env` |
-| Tài khoản ứng dụng đã migrate | http://localhost:8080/realms/tts-local/account/ | `tts-local`; email của mình và mật khẩu đặt qua Mailpit |
-
-Role `admin` của ứng dụng không cấp quyền đăng nhập quản trị realm `master`. Nếu đang
-ở `/realms/master/` và nhập email/mật khẩu MongoDB, đăng nhập sẽ không thành công.
-Trong Admin Console, chọn realm `tts-local` → **Users** để xem tài khoản ứng dụng.
-
-Hash mật khẩu MongoDB cũ đã được dọn sau backup; frontend/backend hiện dùng Keycloak. Mật khẩu Keycloak
-được lưu dưới dạng hash trong PostgreSQL (`credential`, `type = 'password'`); chỉ có sau
-khi tài khoản được đặt mật khẩu. Sửa `KEYCLOAK_ADMIN_PASSWORD` trong file `.env` không
-tự đổi mật khẩu administrator đã tồn tại; nếu đổi mật khẩu qua Keycloak, cập nhật file
-cấu hình để công cụ local tiếp tục kết nối được.
-
-### Đặt mật khẩu ứng dụng
-
-1. Mở Mailpit tại http://localhost:8025.
-2. Chọn thư của tài khoản muốn dùng và mở link đặt mật khẩu.
-3. Link có thời hạn **12 giờ**. Sau thao tác quay về frontend và đăng nhập bằng mật khẩu mới nếu chưa có phiên SSO.
-4. Đăng nhập riêng trên Keycloak tại http://localhost:8080/realms/tts-local/account/ bằng email và mật khẩu mới.
-
-Muốn tạo link mới khi thư hết hạn:
+Khi đổi bảng màu trong `frontend/src/assets/theme.css`, đồng bộ sang theme trước khi build Frontend:
 
 ```powershell
-node backend/scripts/migrate_users_to_keycloak.js --execute --send-reset-email --resend-reset-email
+Copy-Item frontend/src/assets/theme.css keycloak/themes/text2speech/login/resources/css/palette.css
+.\deploy\stack.ps1 build -Service frontend
+.\deploy\stack.ps1 up -Service frontend
 ```
 
-Cờ này gửi lại cho tất cả tài khoản active trong bản sao local (công cụ Phase 2). Ở Phase 3, dùng `prepare_keycloak_account_links.js --execute` để chỉ gửi cho tài khoản còn thiếu password credential; tài khoản đã có mật khẩu dùng Forgot Password trên trang đăng nhập.
+## Lưu trữ và sao lưu
 
-Kiểm tra vận hành (chỉ đọc; không đặt mật khẩu, không tạo tài khoản/session):
-
-```powershell
-node backend/scripts/check_keycloak_local.js
-```
-
-Công cụ đối chiếu discovery/JWKS, PKCE, audience/mapping mappers, quyền sửa profile, ID/email/họ tên/role/status của tài khoản và action email trong Mailpit. Không thay cho kiểm thử đăng nhập tương tác và token thật khi nối ứng dụng ở Phase 3. Nếu tự xóa thư trong Mailpit, kiểm tra email sẽ báo thiếu thư.
-
-## 5. Lưu trữ và sao lưu
-
-Sau khi bật máy, mở Docker Desktop và chờ `Engine running`, rồi chạy lệnh `up` ở dưới.
-Có thể bật **Settings → General → Start Docker Desktop when you sign in to your computer**
-để Docker tự khởi động khi đăng nhập Windows. Các service dùng `restart: unless-stopped`;
-nếu đã chủ động Stop hoặc chạy `down`, cần bật lại bằng `up`. Không chạy lại migration
-mỗi lần khởi động máy.
-
-Các volume PostgreSQL, MongoDB migration và Mailpit giữ dữ liệu qua restart hoặc `docker compose down`. Không dùng `down -v` nếu cần giữ dữ liệu.
+Các volume PostgreSQL và Mailpit giữ dữ liệu qua restart hoặc `docker compose down`. **Không dùng `down -v`** nếu cần giữ dữ liệu.
 
 ```powershell
-# Backup PostgreSQL dạng custom archive; xác nhận pg_restore đọc được archive
+# Backup PostgreSQL Keycloak dạng custom archive
 ./keycloak/backup.ps1
-
-# Dừng services, giữ volumes
-docker compose --env-file keycloak/.env -f keycloak/compose.yaml --profile migration down
-
-# Khởi động lại
-docker compose --env-file keycloak/.env -f keycloak/compose.yaml --profile migration up -d --wait
 ```
 
-Backup nằm trong `keycloak/backups/keycloak-*.dump`, chứa dữ liệu tài khoản nhạy cảm và không được commit. Script tạo archive trong container rồi copy về Windows để tránh lỗi redirect dữ liệu binary qua PowerShell.
-
-Khôi phục PostgreSQL: dừng Keycloak, copy archive vào container PostgreSQL, dùng `pg_restore -U keycloak -d keycloak --clean --if-exists <archive>`, rồi khởi động Keycloak. Thao tác này ghi đè database Keycloak; hãy giữ bản backup hiện tại trước khi thực hiện. Cần giữ cả file cấu hình local và snapshot metadata mapping để phục hồi đồng bộ.
-
-Volume không thay thế backup; backup trên cùng máy không bảo vệ khi mất ổ đĩa. Khi chuyển cloud ở Phase 4, tạo database/secrets mới, backup và khôi phục có kiểm soát.
-
-## Phase 3 đã hoàn thành; tiếp theo là Phase 4
-
-Vue đã dùng Authorization Code + PKCE; backend kiểm tra JWT/JWKS, issuer/audience/role/phiên SSO và liên kết MongoDB qua `sub`/`mongoUserId`. Auth cũ và `create_admin.js` đã bỏ; xem [PHASE3.md](PHASE3.md). Phase 4 sẽ cấu hình container ứng dụng, HTTPS/hostname/SMTP thật và chuyển hạ tầng có kiểm soát.
+Backup nằm trong `keycloak/backups/keycloak-*.dump` (được Git bỏ qua). Khôi phục vào Keycloak cần dừng Keycloak, dùng `pg_restore -U keycloak -d keycloak --clean --if-exists <archive>` trong container PostgreSQL rồi khởi động lại Keycloak.

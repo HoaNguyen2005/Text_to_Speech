@@ -23,7 +23,7 @@ module.exports=async function checks({query,newUser}){
     }
     try{
         const user=await newUser();
-        const body={text:'Nội dung kiểm thử '.repeat(100),title:'VIP test',target_minutes:1,voice_mode:'standard',voice_id:'standard-female',tts_provider:'edge',request_id:crypto.randomUUID()};
+        const body={text:'Nội dung kiểm thử '.repeat(100),title:'VIP test',target_minutes:1,voice_mode:'standard',voice_id:'vieneu-truc-ly',tts_provider:'vieneu',request_id:crypto.randomUUID()};
         const me=await request(user,'/api/auth/me');assert.equal(me.status,200);assert.equal(me.body.tier_info.limits.bookMinutes,15);
         assert.equal((await request(null,'/api/book-jobs')).status,401);
         assert.equal((await request(user,'/api/book-jobs',{...body,target_minutes:16})).status,403);
@@ -41,7 +41,7 @@ module.exports=async function checks({query,newUser}){
         assert.equal((await request(user,'/api/auth/me')).body.tier_info.usage.books_today,2);
 
         const editor=await newUser(),Job=require('../../app/models/book_job.model');
-        const selected=await require('../../app/services/book_voice.service').resolve('standard','standard-female',editor,'edge');
+        const selected=await require('../../app/services/book_voice.service').resolve('standard','vieneu-truc-ly',editor,'vieneu');
         const job=await Job.create({user_id:editor._id,request_id:crypto.randomUUID(),title:'Review test',source:body.text,source_hash:'test',target_minutes:1,voice_mode:'standard',selected_voice:selected,
             status:'review',workflow_version:'review-v1',draft_revision:1,draft:{sections:[{title:'Mục',text:body.text}],style:'normal'},checkpoint:{revision_requests:0}});
         for(let i=1;i<=2;i++){

@@ -162,7 +162,7 @@ function stripEmoji(text) {
 
 function splitLectureChunks(text) {
     if (!text) return [];
-    // Leave room for punctuation normalization before Edge-TTS's 1500-character split.
+    // Leave room for punctuation normalization within the engine input limit.
     const maxLength = 1200;
     if (text.length <= maxLength) return [{ text }];
     const minimum = maxLength / 2;

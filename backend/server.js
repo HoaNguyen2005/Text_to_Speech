@@ -3,13 +3,11 @@ const cors = require('cors');
 const database = require('./app/db/postgres');
 const path = require('path');
 require('./app/config/env');
-const runtime = require('./app/config/runtime').getRuntimeConfig();
 
 const app = express();
 
 app.use(cors({ origin: (process.env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((value) => value.trim()) }));
 app.use(express.json({ limit: '8mb' }));
-const fs = require('fs');
 // Voice recordings are private resources, served only by the scoped preview API.
 app.use('/public',(req,res,next)=>{
     try{
@@ -26,9 +24,6 @@ app.use('/public', express.static(path.join(__dirname, 'public')));
 const authRoutes = require('./app/routes/auth.route');
 const voiceRoutes = require('./app/routes/voice.route');
 const historyRoutes = require('./app/routes/history.route');
-const GeneratedLecture = require('./app/models/generated_lecture.model');
-const Voice = require('./app/models/voice.model');
-const storage = require('./app/services/storage.service');
 const { verifyToken } = require('./app/middlewares/auth.middleware');
 
 // Mount các routes vào ứng dụng
@@ -54,173 +49,43 @@ app.get('/api/health', async (req, res) => {
     catch { res.status(503).json({ status: 'unavailable' }); }
 });
 app.post('/api/generate-lecture', verifyToken, async (req, res) => {
-    if (req.body?.speech) {
-        const wantsProgress = req.get('Accept') === 'application/x-ndjson';
-        let heartbeat;
-        const send = event => {
-            if (!res.destroyed && !res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
-        };
-        const report = progress => {
-            if (res.destroyed) return;
-            if (!res.headersSent) {
-                res.set('Content-Type', 'application/x-ndjson; charset=utf-8');
-                res.set('Cache-Control', 'no-store, no-transform');
-                res.set('X-Accel-Buffering', 'no');
-                heartbeat = setInterval(() => res.write('\n'), 15000);
-                res.once('close', () => clearInterval(heartbeat));
-            }
-            send({type:'progress',progress});
-        };
-        try {
-            const result = await require('./app/services/speech_lecture.service').render(req.user,req.body,false,wantsProgress ? report : undefined);
-            if (res.destroyed) return;
-            if (!res.headersSent) return res.json(result);
-            send({type:'result',result});
-        } catch (error) {
-            if (error.code === 'LECTURE_CANCELLED' && res.headersSent) {
-                send({type:'cancelled'});
-                return;
-            }
-            console.warn('[SPEECH LECTURE]',error.status||error.name);
-            if (res.destroyed) return;
-            const message = error.status ? error.message : 'Không tạo được bài giảng. Kiểm tra Engine rồi thử lại.';
-            if (!res.headersSent) return res.status(error.status||503).json({error:message});
-            send({type:'error',error:message});
-        } finally {
-            clearInterval(heartbeat);
-            if (res.headersSent && !res.destroyed && !res.writableEnded) res.end();
-        }
-        return;
+    if (!req.body?.speech) {
+        return res.status(400).json({ error: 'Vui lòng kiểm tra cách đọc trước khi tạo âm thanh.' });
     }
-    const startTime = Date.now();
-    
-    console.log("\n" + "=".repeat(100));
-    console.log(`[DEBUG - BACKEND GATEWAY] ĐÃ BẮT ĐƯỢC REQUEST TỪ FRONTEND VUE.JS`);
-    console.log(`[DEBUG - TIME] Thời điểm nhận Request : ${new Date().toISOString()}`);
-    console.log("=".repeat(100));
-
+    const wantsProgress = req.get('Accept') === 'application/x-ndjson';
+    let heartbeat;
+    const send = event => {
+        if (!res.destroyed && !res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
+    };
+    const report = progress => {
+        if (res.destroyed) return;
+        if (!res.headersSent) {
+            res.set('Content-Type', 'application/x-ndjson; charset=utf-8');
+            res.set('Cache-Control', 'no-store, no-transform');
+            res.set('X-Accel-Buffering', 'no');
+            heartbeat = setInterval(() => res.write('\n'), 15000);
+            res.once('close', () => clearInterval(heartbeat));
+        }
+        send({type:'progress',progress});
+    };
     try {
-        // 1. Kiểm tra Request Header và Body
-        console.log(`[DEBUG - HTTP REQUEST] Method: ${req.method} | Path: ${req.path}`);
-        console.log(`[DEBUG - HTTP REQUEST] Headers Origin: ${req.headers.origin}`);
-        
-        const { text, teacher_id, style_id } = req.body;
-        const tierService=require('./app/services/account_tier.service');
-        tierService.assertLectureAllowed(req.user,typeof text==='string'?text.length:0);
-        const selectedVoice=await require('./app/services/book_voice.service').resolve('clone',teacher_id,req.user,'edge');
-        await tierService.consume(req.user,'lectures',async current=>{
-            tierService.assertLectureAllowed(current,text.length);
-            tierService.assertVoiceAccessAllowed(current,selectedVoice,'edge','clone');
-        });
-        console.log(`[DEBUG - PAYLOAD EXTRACT] Text Length : ${text ? text.length : 0} chars`);
-        console.log(`[DEBUG - PAYLOAD EXTRACT] Teacher ID  : ${teacher_id || 'Chưa cung cấp'}`);
-        console.log(`[DEBUG - PAYLOAD EXTRACT] Style ID    : ${style_id || 'Mặc định'}`);
-        
-        // 2. Validate dữ liệu
-        if (!text || text.trim() === '') {
-            console.log(`[DEBUG - VALIDATION] THẤT BẠI! Text bị rỗng. Trả về mã lỗi 400.`);
-            return res.status(400).json({ error: "Vui lòng nhập kịch bản bài giảng!" });
-        }
-
-        // 3. Giám sát tài nguyên máy chủ
-        const memUsage = process.memoryUsage();
-        console.log(`[DEBUG - MEMORY] Hệ thống Node.js đang dùng : ${(memUsage.heapUsed / 1024 / 1024).toFixed(2)} MB RAM`);
-
-        // 4. Gọi sang Python FastAPI Engine thực sự
-        //    Khi bật R2: gửi kèm presigned URL của file giọng mẫu để Engine tự tải
-        //    (Engine không còn đọc trực tiếp filesystem của Backend)
-        const activeEngineUrl = await require('./app/services/engine_artifact.service').resolveEngineUrl();
-        console.log(`\n[DEBUG - AI FORWARDING] Đang gửi yêu cầu sang Python Engine tại ${activeEngineUrl}/generate...`);
-
-        let reference_audio_url, voiceGender, referenceFile;
-        if (teacher_id) {
-            const voiceDoc = await Voice.findOne({ voice_id: teacher_id, is_active: true });
-            if (!voiceDoc) return res.status(404).json({ error: 'Giọng đọc không tồn tại hoặc đã bị ẩn.' });
-            if (!require('./app/services/voice_access').visible(voiceDoc,req.user)) {
-                return res.status(403).json({ error: 'Bạn không có quyền sử dụng giọng này.' });
-            }
-            voiceGender = voiceDoc.gender;
-            referenceFile = path.basename(voiceDoc.file_path);
-            if (storage.isR2Enabled() && storage.isStorageKey(voiceDoc.file_path)) {
-                reference_audio_url = await storage.resolveUrl(voiceDoc.file_path);
-                console.log(`[DEBUG - R2] Đã sinh presigned URL cho giọng mẫu: ${voiceDoc.file_path}`);
-            }
-        }
-
-        try {
-            // Sử dụng fetch API có sẵn trong Node.js > 18
-            const { response: aiResponse } = await require('./app/services/engine_artifact.service').fetchWithFailover('/generate', () => ({
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    text: text,
-                    teacher_id: teacher_id,
-                    style_id: style_id || 'normal',
-                    reference_audio_url: reference_audio_url,
-                    gender: voiceGender, reference_file: referenceFile
-                })
-            }));
-
-            if (!aiResponse.ok) {
-                const errorData = await aiResponse.json();
-                throw new Error(errorData.detail || 'Lỗi từ AI Engine');
-            }
-
-            const aiResult = await aiResponse.json();
-            console.log(`[DEBUG - AI RESPONSE] AI đã xử lý xong và trả về kết quả!`);
-
-            // 5. Đưa audio kết quả lên R2 (nếu bật): Engine trả output_path trên đĩa,
-            //    Backend upload thành key generated/<file>, trả URL chơi được cho client,
-            //    DB chỉ lưu key để lần sau đọc lịch sử sinh presigned mới.
-            let audioUrl, historyUrl;
-            if (storage.isR2Enabled() && aiResult.output_path) {
-                const key = `generated/${path.basename(aiResult.output_path)}`;
-                await storage.uploadFile(aiResult.output_path, key, 'audio/wav');
-                audioUrl = await storage.resolveUrl(key);
-                historyUrl = key;
-                // File tạm trên đĩa không còn cần thiết
-                fs.promises.unlink(aiResult.output_path).catch(() => {});
-                console.log(`[DEBUG - R2] Đã upload audio kết quả: ${key}`);
-            } else {
-                // Chế độ local cũ: dùng URL public mà Engine tự dựng
-                audioUrl = aiResult.audio_url;
-                historyUrl = audioUrl;
-            }
-
-            // 6. Lưu lịch sử nếu người dùng đã đăng nhập (lỗi lưu không ảnh hưởng kết quả)
-            if (req.user) {
-                GeneratedLecture.create({
-                    user_id: req.user._id,
-                    text: text,
-                    teacher_id: teacher_id || '',
-                    style_id: style_id || 'normal',
-                    audio_url: historyUrl
-                }).catch(err => console.error(`[DEBUG - HISTORY] Không lưu được lịch sử:`, err.message));
-            }
-
-            // 7. Trả kết quả về cho Vue
-            const totalTime = (Date.now() - startTime) / 1000;
-            console.log(`\n[DEBUG - API COMPLETION] Trả response HTTP 200 về cho Client Vue.js.`);
-            console.log(`[DEBUG - PERFORMANCE] Tổng thời gian phản hồi: ${totalTime.toFixed(3)} giây`);
-            console.log("=".repeat(100) + "\n");
-
-            res.json({
-                status: "success",
-                message: "Đã tạo bài giảng thành công!",
-                audio_url: audioUrl
-            });
-            
-        } catch (aiError) {
-            console.error(`[DEBUG - AI ERROR] Không thể gọi tới Python Engine. Có thể Python chưa chạy hoặc lỗi nội bộ:`, aiError.message);
-            return res.status(500).json({ error: `Lỗi AI Engine: ${aiError.message}` });
-        }
-
+        const result = await require('./app/services/speech_lecture.service').render(req.user,req.body,false,wantsProgress ? report : undefined);
+        if (res.destroyed) return;
+        if (!res.headersSent) return res.json(result);
+        send({type:'result',result});
     } catch (error) {
-        console.log(`\n[CRITICAL ERROR - BACKEND] CÓ LỖI XẢY RA TRONG LUỒNG XỬ LÝ!`);
-        console.log(`[CRITICAL ERROR - TRACE] ${error.message}`);
-        console.log(`[CRITICAL ERROR - STACK]`, error.stack);
-        console.log("=".repeat(100) + "\n");
-        res.status(error.status||500).json({ error:error.status?error.message:"Lỗi máy chủ nội bộ.",code:error.code });
+        if (error.code === 'LECTURE_CANCELLED' && res.headersSent) {
+            send({type:'cancelled'});
+            return;
+        }
+        console.warn('[SPEECH LECTURE]',error.status||error.name);
+        if (res.destroyed) return;
+        const message = error.status ? error.message : 'Không tạo được bài giảng. Kiểm tra Engine rồi thử lại.';
+        if (!res.headersSent) return res.status(error.status||503).json({error:message});
+        send({type:'error',error:message});
+    } finally {
+        clearInterval(heartbeat);
+        if (res.headersSent && !res.destroyed && !res.writableEnded) res.end();
     }
 });
 

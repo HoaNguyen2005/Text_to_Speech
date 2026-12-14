@@ -1,6 +1,6 @@
 # Thiết lập trạm GPU RTX 4060
 
-Máy bàn chạy Engine OpenVoice V2 và VieNeu-TTS với CUDA qua Docker hoặc trực tiếp trên Windows. Cloudflare Tunnel đưa API Engine ra ngoài qua HTTPS. Engine đăng ký URL với Backend để hệ thống ưu tiên GPU và có thể chọn CPU dự phòng khi GPU không sẵn sàng.
+Máy bàn chạy Engine VieNeu-TTS với CUDA qua Docker hoặc trực tiếp trên Windows. Cloudflare Tunnel đưa API Engine ra ngoài qua HTTPS. Engine đăng ký URL với Backend để hệ thống ưu tiên GPU và có thể chọn CPU dự phòng khi GPU không sẵn sàng.
 
 ## Chuẩn bị
 
@@ -12,7 +12,7 @@ nvidia-smi
 docker info --format "{{.ServerVersion}}"
 ```
 
-Dùng bản mã mới nhất đã được đồng bộ cho máy bàn. Chuẩn bị model OpenVoice và các thư mục dữ liệu theo [engine/README.md](engine/README.md).
+Dùng bản mã mới nhất đã được đồng bộ cho máy bàn. Chuẩn bị các thư mục dữ liệu theo [engine/README.md](../engine/README.md).
 
 ## Cấu hình khóa dùng chung
 
@@ -36,9 +36,9 @@ Khi Docker sẵn sàng, lệnh build image CUDA và khởi động cụm dịch 
 
 ### Chạy trực tiếp trên Windows
 
-- Chuẩn bị Node.js, Python, FFmpeg và môi trường `engine/venv` đã cài phụ thuộc của Engine cùng PyTorch hỗ trợ CUDA. Script dùng môi trường này để chuẩn bị môi trường VieNeu và tải `cloudflared` nếu cần.
-- Khi cập nhật từ bản Engine cũ, chạy `.\deploy\gpu-node.ps1 -Action stop` trước, rồi chạy `-Action all` để nạp cấu hình hai bộ tạo giọng và mã Worker mới.
-- Để chạy worker trên máy bàn, cấu hình `DATABASE_URL` cho cùng PostgreSQL mà Backend đang dùng. Có thể đặt trong `.env.local` ở gốc dự án hoặc trong `deploy/engine.gpu.env`. Cấu hình thêm các khóa dịch vụ của worker như Gemini và R2 theo [BOOK_AUDIO.md](BOOK_AUDIO.md).
+- Chuẩn bị Node.js, Python, FFmpeg và driver NVIDIA. Script tạo môi trường Python riêng cho cổng Engine và dịch vụ VieNeu hỗ trợ CUDA.
+- Khi cập nhật từ bản Engine cũ, chạy `.\deploy\gpu-node.ps1 -Action stop` trước, rồi chạy `-Action all` để nạp cấu hình VieNeu-TTS và mã Worker mới.
+- Để chạy worker trên máy bàn, cấu hình `DATABASE_URL` cho cùng PostgreSQL mà Backend đang dùng. Có thể đặt trong `.env.local` ở gốc dự án hoặc trong `deploy/engine.gpu.env`. Cấu hình thêm các khóa dịch vụ của worker như Gemini và R2 theo [README.md](../README.md) và `backend/.env.example`.
 - Worker gọi Engine qua `127.0.0.1:8000` và dùng thư mục âm thanh chung `backend/data/book-audio`. Xem log worker bằng `.\deploy\gpu-node.ps1 -Action logs -Service worker` trong chế độ này.
 
 ## Kiểm tra

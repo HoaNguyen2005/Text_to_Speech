@@ -1,8 +1,8 @@
 # Quy trình tạo sách nói từ tài liệu
 
-Tài liệu mô tả luồng sách nói `review-v1`. Nếu chỉ cần thao tác trên web, xem [Bắt đầu](BOOK_AUDIO.md#bắt-đầu). Nếu yêu cầu bị kẹt hoặc audio lỗi, xem [Chẩn đoán](BOOK_AUDIO.md#chẩn-đoán).
+Luồng tạo sách nói dùng quy trình `review-v1`. Xem [hướng dẫn chạy dự án](../README.md).
 
-**Bộ chọn giọng mới:** giữ lựa chọn bộ tạo giọng, bỏ ô Loại giọng đọc. Popup
+**Bộ chọn giọng.** Cửa sổ chọn giọng
 có Giọng hệ thống (preset model + mẫu admin) và Giọng của bạn (mẫu riêng), kèm
 Thêm giọng mới. Nhóm hiển thị khác với mode kỹ thuật: preset dùng standard,
 mẫu upload dùng clone; hệ thống tự xác định khi gửi yêu cầu. Các giải thích về
@@ -21,7 +21,7 @@ khi người dùng duyệt, hệ thống mới tạo toàn bộ âm thanh và l�
 
 ```mermaid
 flowchart TD
-    A["Chọn sách hoặc dán văn bản"] --> B["Chọn phút, bộ tạo giọng, giọng và tốc độ"]
+    A["Chọn sách hoặc dán văn bản"] --> B["Chọn phút, giọng và tốc độ"]
     B --> C["Bấm Tạo bản tóm tắt"]
     C --> D["Backend xác thực và lưu công việc vào PostgreSQL"]
     D --> E["Worker nhận công việc"]
@@ -56,13 +56,11 @@ worker hoặc AI, người dùng có thể rời trang và mở lại yêu cầu
 | Worker sách nói | Nhận công việc nền, gọi Gemini, gọi Engine, lưu tiến độ và xuất bản kết quả. |
 | Gemini | Phân tích sách, lập dàn ý, viết/chỉnh bản tóm tắt và đối chiếu với nguồn. |
 | Engine FastAPI | Tạo từng đoạn âm thanh, xử lý giọng mẫu, chuẩn hóa, thêm nghỉ và ghép file. |
-| Edge-TTS + OpenVoice | Một lựa chọn tạo âm thanh: Edge sinh giọng nền; OpenVoice chuyển âm sắc khi dùng giọng mẫu. |
-| VieNeu-TTS | Lựa chọn khác, chạy trong service riêng, dùng giọng có sẵn hoặc clone từ mẫu. |
+| VieNeu-TTS | Chạy trong dịch vụ riêng, dùng giọng có sẵn hoặc mẫu được cấp quyền. |
 | Cloudflare R2 | Lưu file âm thanh nếu đã cấu hình R2; PostgreSQL lưu thông tin/key để truy cập file. |
 | Docker Compose | Khởi động và kết nối các dịch vụ, cung cấp volume, cache và mạng nội bộ. |
 
-**Gemini xử lý nội dung; Edge-TTS/OpenVoice hoặc VieNeu tạo tiếng nói.** Chọn
-VieNeu không thay Gemini bằng một AI tóm tắt khác.
+Gemini xử lý nội dung. VieNeu-TTS tạo tiếng nói.
 
 ## 3. Bước 1 — Đưa sách vào hệ thống
 
@@ -152,19 +150,7 @@ rộng tối đa 12 phần/16.000 ký tự nguyên văn thay cho 8 phần/11.000
 chiếu dùng cùng mức truy xuất mở rộng cho phần đó. Có fallback khi quá ngân
 sách token và vẫn giới hạn số lượt viết.
 
-## 5. Bước 3 — Chọn bộ tạo giọng và giọng đọc
-
-### 5.1. Chọn bộ tạo giọng
-
-| Lựa chọn | Giọng có sẵn | Giọng cá nhân/giọng mẫu |
-|---|---|---|
-| **Edge-TTS + OpenVoice** | Edge-TTS tạo trực tiếp bằng Hoài My hoặc Nam Minh. | Edge-TTS tạo âm thanh nền, rồi OpenVoice chuyển sang âm sắc của mẫu đã chọn. |
-| **VieNeu-TTS** | VieNeu tạo bằng preset được chọn. | VieNeu dùng mẫu để clone trực tiếp; không đi qua Edge-TTS và OpenVoice. |
-
-VieNeu là một nhánh lựa chọn bổ sung; nhánh Edge-TTS/OpenVoice vẫn được giữ.
-Hệ thống không tự chuyển sang bộ tạo giọng khác khi xảy ra lỗi.
-
-### 5.2. Chọn loại giọng và tên giọng
+## 5. Bước 3 — Chọn giọng đọc
 
 - **Giọng có sẵn:** chọn một tên cụ thể trong danh sách của bộ tạo giọng.
 - **Giọng cá nhân:** chọn từ thư viện mẫu mà tài khoản được phép dùng, gồm giọng
@@ -190,7 +176,7 @@ hoặc cấu hình đã lưu. Màn hình duyệt sách nói hiện chỉ hiển 
 - Có thể thay đổi sau khi đã có bản tóm tắt, trước khi tạo âm thanh.
 - Đây là tốc độ dùng khi tạo file, không phải chỉ thay tốc độ phát trên trình nghe.
 
-Edge-TTS nhận tham số tốc độ khi sinh giọng nền. Với VieNeu, Engine điều chỉnh
+Với VieNeu, Engine điều chỉnh
 tốc độ đầu ra bằng FFmpeg `atempo`, giữ cao độ. Thay tốc độ không tự viết lại nội
 dung đã duyệt để bù về số phút mục tiêu.
 
@@ -392,10 +378,10 @@ Khi bấm nghe thử hoặc duyệt, giao diện lưu các thay đổi trước 
 | Tốc độ đọc | Dùng giá trị mới nhất trong bản duyệt khi bấm nghe thử/duyệt tạo. |
 | Phong cách, chuẩn hóa, từ điển | Dùng cấu hình đã lưu. Các điều khiển chi tiết đang ẩn trong màn hình duyệt sách nói. |
 | Giọng đọc | Giữ giọng đã chụp lúc gửi yêu cầu tóm tắt. |
-| Bộ tạo giọng | Giữ Edge hoặc VieNeu đã chọn lúc gửi yêu cầu. |
+| Bộ tạo giọng | VieNeu-TTS |
 | Số phút mục tiêu | Giữ mốc ban đầu đã dùng để viết bản tóm tắt. |
 
-Đổi các dropdown giọng/bộ tạo giọng hoặc số phút ở khu vực tạo yêu cầu không đổi
+Đổi giọng đọc hoặc số phút ở khu vực tạo yêu cầu không đổi
 những trường đã lưu của bản duyệt đang mở. Muốn đổi các trường này cho một sách,
 hiện cần tạo yêu cầu mới.
 
@@ -473,37 +459,7 @@ Giới hạn hiện tại là tối đa 300 đoạn cho sách và tối đa 250.
 dung sau làm sạch theo bộ lập kế hoạch. Thời lượng ước tính cũng được kiểm tra
 trước khi tạo âm thanh.
 
-## 14. Bước 11 — Engine tạo âm thanh theo nhánh đã chọn
-
-### 14.1. Edge-TTS, giọng có sẵn
-
-```text
-Văn bản đã chuẩn bị
-  → Edge-TTS bằng Hoài My/Nam Minh, kèm tốc độ
-  → Chuẩn hóa WAV 24 kHz mono
-  → Thêm khoảng nghỉ
-  → Lưu đoạn hoàn chỉnh
-```
-
-Nhánh này không cần OpenVoice chuyển âm sắc.
-
-### 14.2. Edge-TTS + OpenVoice, giọng mẫu
-
-```text
-Văn bản đã chuẩn bị
-  → Edge-TTS tạo âm thanh nền, kèm tốc độ
-  → Tải/đọc và chuẩn hóa mẫu đã chọn
-  → OpenVoice phân tích mẫu và chuyển âm sắc
-  → Chuẩn hóa WAV 24 kHz mono, thêm nghỉ
-  → Lưu đoạn hoàn chỉnh
-```
-
-Luồng tạo toàn bộ sách có tải trước Edge theo cửa sổ mặc định tối đa 3 đoạn.
-Edge chuẩn bị đoạn sau trong lúc OpenVoice xử lý đoạn hiện tại. OpenVoice và
-embedding vẫn được khóa để xử lý tuần tự; không chạy nhiều inference chung model
-một cách tự do. Giới hạn tải trước có thể cấu hình 1–3, đặt 1 để chạy tuần tự.
-
-### 14.3. VieNeu-TTS
+## 14. Bước 11 — Tạo âm thanh bằng VieNeu-TTS
 
 ```text
 Văn bản đã chuẩn bị + preset hoặc mẫu
@@ -513,9 +469,7 @@ Văn bản đã chuẩn bị + preset hoặc mẫu
   → Thêm khoảng nghỉ và lưu đoạn hoàn chỉnh
 ```
 
-VieNeu không gọi Edge-TTS hoặc OpenVoice. Vì vậy, tối ưu tải trước Edge không làm
-nhánh VieNeu nhanh hơn. Máy hiện tại chạy cấu hình CPU; RTX 4060 nằm ở máy bàn
-khác, chưa tự tham gia xử lý chỉ vì có cấu hình Docker dành cho GPU.
+Backend ưu tiên trạm GPU đã đăng ký và sẵn sàng. CPU có thể xử lý khi GPU ngoại tuyến.
 
 ## 15. Bước 12 — Ghép, tạo phụ đề và lưu file
 
@@ -572,15 +526,12 @@ lỗi đều làm chạy lại cả cuốn sách.
 
 ### Khi Engine lỗi hoặc khởi động lại
 
-Checkpoint, mã đoạn và file đã hoàn tất giúp dùng lại phần đã tạo. Với Edge,
-cache âm thanh nền hoàn chỉnh cũng có thể dùng lại nếu lỗi xảy ra ở bước chuyển
-âm sắc. Hệ thống giữ provider/giọng đã chọn, không tự đổi giọng để che lỗi.
+Worker dùng mã đoạn và thông tin đã lưu để tiếp tục các đoạn còn thiếu với cùng giọng và phiên bản model.
 
 ### Khi hủy và xóa yêu cầu
 
 Yêu cầu biến mất khỏi danh sách gần đây và bị chặn sửa/tiếp tục. Worker dừng ở
-điểm có thể dừng; tải trước Edge được hủy, còn inference OpenVoice đang chạy
-không bị cưỡng bức ngắt giữa chừng. Guard ngăn bước tiếp theo/xuất bản khi đã hủy.
+ranh giới giữa các bước. Đoạn đang tính toán có thể chạy đến hết. Worker kiểm tra trạng thái hủy trước khi xuất bản.
 File tạm theo job được dọn khi không còn tiến trình ghi. Nếu dịch vụ đang tắt,
 việc dọn chờ dịch vụ hoạt động. Yêu cầu đã hoàn tất hoặc đang xuất bản vào lịch
 sử không được hủy theo chức năng này.
@@ -588,7 +539,7 @@ sử không được hủy theo chức năng này.
 ## 17. Ví dụ một lượt sử dụng
 
 1. Người dùng chọn một PDF có văn bản, kiểm tra nội dung và thông tin sách.
-2. Chọn **10 phút**, **VieNeu-TTS**, **Giọng có sẵn → Hải Đăng**, tốc độ **1,00x**.
+2. Chọn **10 phút**, **Giọng có sẵn → Hải Đăng**, tốc độ **1,00x**.
 3. Bấm **Tạo bản tóm tắt**; Backend lưu công việc, worker gọi Gemini xử lý.
 4. Web hiển thị bản nháp và nhận xét đối chiếu. Người dùng đọc và sửa một mục.
 5. Người dùng kéo tốc độ lên **1,15x**, chọn khoảng nghỉ kiểu Kể chuyện và thêm
@@ -618,8 +569,6 @@ sử không được hủy theo chức năng này.
 | Truy xuất nguồn, chỉnh nội dung và kiểm tra hash | `backend/app/services/book_content.service.js` |
 | Chuẩn hóa, chia đoạn đọc, tốc độ và SRT | `backend/app/services/speech.service.js` |
 | API âm thanh từng đoạn, nghe thử, ghép và cleanup | `engine/book_audio.py` |
-| Tải trước Edge có giới hạn | `backend/app/services/edge_prefetch.service.js`, `engine/core_tts/edge_prefetch.py` |
-| Edge-TTS và chuyển âm sắc | `engine/core_tts/base_tts.py`, `engine/tts_pipeline.py` |
 | Gọi VieNeu và service model riêng | `engine/core_tts/vieneu_client.py`, `engine/vieneu_service/app.py` |
 
 ### Bản nháp cũ có thẻ biểu cảm
@@ -628,9 +577,8 @@ Khi mở bản nháp cũ, trình duyệt ẩn các thẻ biểu cảm. Lượt n
 
 ### Giao diện hai bước (cập nhật 25/10/2026)
 
-1. **Gửi sách:** tải/dán sách, điền nguồn, chọn thời lượng, bộ tạo giọng, giọng và tốc độ rồi bấm **Tạo bản tóm tắt**. Ngay lúc gửi, ẩn form và chuyển sang theo dõi yêu cầu; nếu API chưa nhận vì đầu vào không hợp lệ, form hiện lại để sửa.
+1. **Gửi sách:** tải/dán sách, điền nguồn, chọn thời lượng, giọng và tốc độ rồi bấm **Tạo bản tóm tắt**. Ngay lúc gửi, ẩn form và chuyển sang theo dõi yêu cầu; nếu API chưa nhận vì đầu vào không hợp lệ, form hiện lại để sửa.
 2. **Theo dõi và duyệt:** cấu hình thời lượng/giọng hiển thị tĩnh. Khi nháp sẵn sàng, sửa nội dung, chỉnh tốc độ, nghe thử và duyệt tạo âm thanh. Sidebar không còn chọn nguồn/thời lượng/giọng hoặc các menu đọc nâng cao. Nhịp/từ điển đã lưu trước đó vẫn thuộc cấu hình nháp, chỉ tốc độ được chỉnh tại giao diện này.
 3. **Tạo tóm tắt mới:** quay lại form trống, mặc định 10 phút/1,00x và chọn giọng lại. Yêu cầu trước vẫn được lưu và tiếp tục chạy nếu chưa xong; mở lại từ **Yêu cầu gần đây**. Nếu nháp có thay đổi chưa lưu, cần xác nhận bỏ thay đổi trước khi rời. Poll không tự chuyển khỏi form mới.
 
-Tài liệu liên quan: [BOOK_AUDIO.md](BOOK_AUDIO.md), [VIENEU.md](VIENEU.md),
-[PHASE4.md](PHASE4.md), [PROCESS.md](PROCESS.md).
+Xem thêm [hướng dẫn chung](../README.md) và [thiết lập GPU](PC_AGENT_SETUP.md).

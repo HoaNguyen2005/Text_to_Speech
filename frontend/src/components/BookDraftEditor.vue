@@ -70,7 +70,7 @@ async function run(action) {
       // Build from the exact saved revision; UI readiness is not an admission gate.
       const {data:plan}=await api.post('/api/speech/plan',{introduction:job.draft.introduction||'',
         sections:job.draft.sections,speech:job.draft.speech||speechOptions.value,style:job.draft.style,
-        units_per_minute:job.draft.reading_rate?.units_per_minute||300,provider:job.selected_voice?.provider||'edge'},{timeout:20000});
+        units_per_minute:job.draft.reading_rate?.units_per_minute||300},{timeout:20000});
       if(action==='audio' && plan.estimated_seconds>=3600)throw new Error('Bản tóm tắt dự kiến đạt 1 giờ. Hãy rút gọn trước khi tạo âm thanh.');
       body.speech_plan_hash=plan.hash;
       if (action === 'audio') {
@@ -128,7 +128,7 @@ defineExpose({ dirty, ratePercent, working });
       <small>{{ $t('Phần nguồn tham chiếu: {0}', [(section.source_ids || []).map(id => id + 1).join(', ')]) }}</small>
     </div>
     <Teleport :to="speechTarget || 'body'" :disabled="!speechTarget" defer>
-      <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :compact="!!speechTarget" :speed-only="simpleControls" :sections="texts.map((text,i)=>({text,title:job.draft.sections[i]?.title}))" :introduction="job.draft.introduction || ''" :style="job.draft.style" :provider="job.selected_voice?.provider||'edge'" :units-per-minute="job.draft.reading_rate?.units_per_minute || 300" :busy="locked" :rate-hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" auto-review />
+      <SpeechTools ref="speechTools" v-model="speechOptions" v-model:deliveries="deliveries" :compact="!!speechTarget" :speed-only="simpleControls" :sections="texts.map((text,i)=>({text,title:job.draft.sections[i]?.title}))" :introduction="job.draft.introduction || ''" :style="job.draft.style" :units-per-minute="job.draft.reading_rate?.units_per_minute || 300" :busy="locked" :rate-hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" auto-review />
     </Teleport>
     <p v-if="dirty" class="text-muted" role="status">{{ $t('Có chỉnh sửa chưa lưu. Các nút AI, nghe thử và tạo âm thanh sẽ lưu nội dung trước khi tiếp tục.') }}</p>
     <div class="draft-actions"><button type="button" class="btn small" :disabled="locked || !dirty || !valid" @click="run('save')"><LoadingRing v-if="working === 'save'" />{{ $t('Lưu chỉnh sửa') }}</button></div>

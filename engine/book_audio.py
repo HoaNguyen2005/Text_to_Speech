@@ -1,6 +1,5 @@
 """Private, restart-safe audio artifacts for the local or remote book worker."""
 import hashlib
-import asyncio
 import hmac
 import json
 import os
@@ -15,19 +14,18 @@ from urllib.error import HTTPError, URLError
 from fastapi import Header, HTTPException, Request as FastAPIRequest
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from core_tts.base_tts import EdgeTTSForbiddenError, EdgeTTSCancelled
-from core_tts.edge_prefetch import EdgePrefetch, request_signature
-from core_tts.audio_files import concatenate, duration, normalize, normalize_reference, append_silence, preview_clip
+from core_tts.vieneu_client import synthesize
+from core_tts.audio_files import concatenate, duration, normalize_reference, append_silence, preview_clip
 from core_tts.model_lock import ModelLock
 from core_tts.experimental_cues import strip_cues
 from runtime_paths import BACKEND_ROOT, BOOK_ARTIFACT_ROOT, SAMPLES
 
 ENGINE_LOCK = ModelLock()
 ROOT = BOOK_ARTIFACT_ROOT
-secret_file = BACKEND_ROOT / '.env.books.local'
+secret_file = BACKEND_ROOT / '.env'
 SECRET = os.getenv('BOOK_ENGINE_SECRET', '')
 if not SECRET and secret_file.is_file():
-    match = re.search(r'^BOOK_ENGINE_SECRET=([a-f0-9]{64})$', secret_file.read_text(), re.MULTILINE)
+    match = re.search(r'^BOOK_ENGINE_SECRET=([a-f0-9]{64})$', secret_file.read_text(encoding='utf-8'), re.MULTILINE)
     SECRET = match.group(1) if match else ''
 
 
@@ -44,19 +42,10 @@ class PartRequest(BaseModel):
     rate_percent: Optional[int] = Field(default=None, ge=-25, le=50)
     pitch_hz: Optional[int] = Field(default=None, ge=-10, le=10)
     pause_ms: int = Field(default=0, ge=0, le=2000)
-    provider: Literal['edge', 'vieneu'] = 'edge'
+    provider: Literal['vieneu'] = 'vieneu'
     preset: Optional[str] = Field(default=None, max_length=80)
     model_revision: Optional[str] = None
     interactive: bool = False
-
-
-class PrefetchSession(BaseModel):
-    job_id: str = Field(pattern=r'^[a-f0-9]{24}$')
-    session_id: str = Field(pattern=r'^[a-f0-9]{32}$')
-
-
-class PrefetchRequest(PartRequest):
-    session_id: str = Field(pattern=r'^[a-f0-9]{32}$')
 
 
 class PreviewRequest(BaseModel):
@@ -152,9 +141,13 @@ def reference(request, directory):
         temporary.unlink(missing_ok=True)
 
 
-def register_book_routes(app, get_pipeline):
-    prefetch = EdgePrefetch()
+def request_signature(request):
+    # Signed URLs expire, but the reference key and model version identify the audio.
+    settings = request.model_dump(exclude={'reference_audio_url', 'interactive'})
+    return hashlib.sha256(json.dumps(settings, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
+
+def register_book_routes(app):
     @app.get('/book/artifact/{job_id}/{filename}')
     def get_artifact(job_id: str, filename: str, x_book_engine_secret: Optional[str] = Header(default=None)):
         authorize(x_book_engine_secret)
@@ -190,64 +183,18 @@ def register_book_routes(app, get_pipeline):
         finally:
             temp.unlink(missing_ok=True)
 
-    @app.post('/book/prefetch/open')
-    def open_prefetch(request: PrefetchSession, x_book_engine_secret: Optional[str] = Header(default=None)):
-        authorize(x_book_engine_secret)
-        prefetch.open(request.job_id, request.session_id)
-        return {'status': 'ok', 'concurrency': prefetch.limit}
-
-    @app.post('/book/prefetch/close')
-    def close_prefetch(request: PrefetchSession, x_book_engine_secret: Optional[str] = Header(default=None)):
-        authorize(x_book_engine_secret)
-        prefetch.close(request.job_id, request.session_id)
-        return {'status': 'ok'}
-
-    def prepare_base(request):
-        # Exclude the transport/session field from restart-safe part signatures.
-        part = PartRequest(**request.model_dump(exclude={'session_id'}))
-        part.text = strip_cues(part.text)
-        try:
-            with prefetch.activity(part.job_id, request.session_id) as cancel, prefetch.part_lock(part.job_id, part.part_id, cancel):
-                directory = job_dir(part.job_id)
-                final = directory / f'{part.part_id}.wav'
-                metadata = final.with_suffix('.json')
-                if final.is_file() and metadata.is_file():
-                    try:
-                        if json.loads(metadata.read_text(encoding='utf-8')).get('signature') == request_signature(part):
-                            return {'status': 'ready', 'part_id': part.part_id}
-                    except (ValueError, OSError):
-                        pass
-                if part.provider == 'edge' and part.text.strip():
-                    prefetch.prepare(part, directory, cancel)
-            return {'status': 'ready', 'part_id': part.part_id}
-        except EdgeTTSCancelled:
-            raise HTTPException(409, detail={'code': 'EDGE_PREFETCH_CLOSED', 'message': 'Đã dừng tải trước âm thanh.', 'retryable': False})
-        except EdgeTTSForbiddenError as error:
-            raise HTTPException(503, detail={'code': 'EDGE_TTS_FORBIDDEN', 'message': str(error), 'retryable': False})
-        except HTTPException:
-            raise
-        except Exception as error:
-            print(f'[EDGE PREFETCH ERROR] {type(error).__name__}')
-            raise HTTPException(503, detail={'code': 'EDGE_PREFETCH_FAILED', 'message': 'Chưa tạo được âm thanh nền Edge-TTS. Có thể tiếp tục từ phần đã lưu.', 'retryable': True})
-
-    @app.post('/book/prefetch')
-    async def prepare(request: PrefetchRequest, x_book_engine_secret: Optional[str] = Header(default=None)):
-        authorize(x_book_engine_secret)
-        # CLI waits happen on bounded threads; the ASGI loop remains available.
-        return await asyncio.to_thread(prepare_base, request)
-
     @app.post('/book/part')
     def make_part(request: PartRequest, x_book_engine_secret: Optional[str] = Header(default=None)):
         authorize(x_book_engine_secret)
         request.text = strip_cues(request.text)
-        with prefetch.activity(request.job_id) as cancel, prefetch.part_lock(request.job_id, request.part_id, cancel):
+        with ENGINE_LOCK.priority(request.interactive, request.job_id):
             directory = job_dir(request.job_id)
             output = directory / f'{request.part_id}.wav'
             metadata = output.with_suffix('.json')
             signature = request_signature(request)
             if output.is_file() and metadata.is_file():
                 try:
-                    info = json.loads(metadata.read_text())
+                    info = json.loads(metadata.read_text(encoding='utf-8'))
                 except (ValueError, OSError):
                     info = {}
                 if info.get('signature') == signature:
@@ -255,55 +202,29 @@ def register_book_routes(app, get_pipeline):
                     return {'output_path': str(output), 'duration_seconds': seconds,
                             'speech_duration_seconds': info.get('speech_duration_seconds', max(0, seconds-request.pause_ms/1000))}
             temporary = directory / f'{request.part_id}.tmp.wav'
-            base = None
-            raw = directory / f'{request.part_id}.raw.wav'
             padded = directory / f'{request.part_id}.padded.wav'
             try:
-                if request.provider == 'edge' and request.text.strip():
-                    # Network I/O overlaps conversion of other parts, outside MODEL lock.
-                    base = prefetch.prepare(request, directory, cancel)
-                with ENGINE_LOCK.priority(request.interactive):
-                    prefetch.check(cancel)
-                    if not request.text.strip():
-                        if not request.pause_ms:
-                            raise HTTPException(400, 'Đoạn nghỉ không có thời lượng.')
-                        with wave.open(str(temporary), 'wb') as silence:
-                            silence.setnchannels(1)
-                            silence.setsampwidth(2)
-                            silence.setframerate(24000)
-                            silence.writeframes(b'\x00\x00' * round(24000 * request.pause_ms / 1000))
-                    elif request.provider == 'vieneu':
-                        from core_tts.vieneu_client import synthesize
-                        sample = reference(request, directory) if request.mode == 'clone' else None
-                        synthesize(request, sample, temporary, SECRET)
-                    elif request.mode == 'clone':
-                        pipeline = get_pipeline()
-                        if pipeline is None:
-                            raise RuntimeError('OpenVoice chưa sẵn sàng. Kiểm tra weights hoặc chọn giọng tiêu chuẩn.')
-                        sample = reference(request, directory)
-                        pipeline.generate_lecture(request.text, sample, request.style, str(raw), gender=request.gender,
-                                                  strict=True, source_embedding_path=str(directory / 'source.pt'),
-                                                  rate_percent=request.rate_percent, pitch_hz=request.pitch_hz,
-                                                  prepared_base_audio_path=str(base))
-                        normalize(raw, temporary)
-                    else:
-                        normalize(base, temporary)
-                    speech_seconds = duration(temporary) if request.text.strip() else 0
-                    if request.pause_ms and request.text.strip():
-                        append_silence(temporary, padded, request.pause_ms)
-                        padded.replace(temporary)
-                    seconds = duration(temporary)
-                    temporary.replace(output)
-                    metadata.write_text(json.dumps({'signature': signature, 'duration_seconds': seconds, 'speech_duration_seconds': speech_seconds}), encoding='utf-8')
-                    prefetch.discard(directory, request.part_id)
-                    return {'output_path': str(output), 'duration_seconds': seconds, 'speech_duration_seconds': speech_seconds}
+                if not request.text.strip():
+                    if not request.pause_ms:
+                        raise HTTPException(400, 'Đoạn nghỉ không có thời lượng.')
+                    with wave.open(str(temporary), 'wb') as silence:
+                        silence.setnchannels(1)
+                        silence.setsampwidth(2)
+                        silence.setframerate(24000)
+                        silence.writeframes(b'\x00\x00' * round(24000 * request.pause_ms / 1000))
+                else:
+                    sample = reference(request, directory) if request.mode == 'clone' else None
+                    synthesize(request, sample, temporary, SECRET)
+                speech_seconds = duration(temporary) if request.text.strip() else 0
+                if request.pause_ms and request.text.strip():
+                    append_silence(temporary, padded, request.pause_ms)
+                    padded.replace(temporary)
+                seconds = duration(temporary)
+                temporary.replace(output)
+                metadata.write_text(json.dumps({'signature': signature, 'duration_seconds': seconds, 'speech_duration_seconds': speech_seconds}), encoding='utf-8')
+                return {'output_path': str(output), 'duration_seconds': seconds, 'speech_duration_seconds': speech_seconds}
             except HTTPException:
                 raise
-            except EdgeTTSCancelled:
-                raise HTTPException(409, 'Đã dừng tạo âm thanh của yêu cầu.')
-            except EdgeTTSForbiddenError as error:
-                print('[BOOK PART ERROR] EDGE_TTS_FORBIDDEN (HTTP 403)')
-                raise HTTPException(503, detail={'message': str(error), 'code': 'EDGE_TTS_FORBIDDEN', 'retryable': False})
             except FileNotFoundError as error:
                 # Local paths only: upstream download URLs are never used as file paths.
                 print(f'[BOOK PART ERROR] FileNotFoundError: file={error.filename!r}, winerror={getattr(error, "winerror", None)}')
@@ -314,19 +235,16 @@ def register_book_routes(app, get_pipeline):
             except Exception as error:
                 # Do not include presigned URLs or arbitrary internal exception data in the response.
                 print(f'[BOOK PART ERROR] {type(error).__name__}')
-                message = {
-                    'vieneu': 'Không tạo được đoạn âm thanh bằng VieNeu. Kiểm tra dịch vụ VieNeu, file giọng mẫu và FFmpeg.',
-                }.get(request.provider, 'Không tạo được đoạn âm thanh. Kiểm tra Edge-TTS/OpenVoice/FFmpeg và thử lại.')
+                message = 'Không tạo được đoạn âm thanh bằng VieNeu. Kiểm tra dịch vụ VieNeu, file giọng mẫu và FFmpeg.'
                 raise HTTPException(503, message)
             finally:
                 temporary.unlink(missing_ok=True)
-                raw.unlink(missing_ok=True)
                 padded.unlink(missing_ok=True)
 
     @app.post('/book/preview')
     def preview(request: PreviewRequest, x_book_engine_secret: Optional[str] = Header(default=None)):
         authorize(x_book_engine_secret)
-        with prefetch.activity(request.job_id), ENGINE_LOCK.priority(True):
+        with ENGINE_LOCK.priority(True, request.job_id):
             directory = job_dir(request.job_id)
             source = directory / (f'final_{request.part_id}.mp3' if request.merged else f'{request.part_id}.wav')
             if not source.is_file():
@@ -348,7 +266,7 @@ def register_book_routes(app, get_pipeline):
         authorize(x_book_engine_secret)
         if any(not re.fullmatch(r'[a-f0-9]{64}', part) for part in request.part_ids):
             raise HTTPException(400, 'Mã đoạn không hợp lệ.')
-        with prefetch.activity(request.job_id), ENGINE_LOCK.priority(request.interactive):
+        with ENGINE_LOCK.priority(request.interactive, request.job_id):
             directory = job_dir(request.job_id)
             files = [directory / f'{part}.wav' for part in request.part_ids]
             if any(not file.is_file() for file in files):
@@ -370,7 +288,7 @@ def register_book_routes(app, get_pipeline):
     @app.post('/book/cleanup')
     def cleanup(request: CleanupRequest, x_book_engine_secret: Optional[str] = Header(default=None)):
         authorize(x_book_engine_secret)
-        with prefetch.cleanup(request.job_id), ENGINE_LOCK:
+        with ENGINE_LOCK.cleanup(request.job_id):
             directory = (ROOT / request.job_id).resolve()
             if directory.parent != ROOT.resolve():
                 raise HTTPException(400, 'Mã công việc không hợp lệ.')

@@ -1,6 +1,4 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const { root, loadLocalConfig, createAdminClient } = require('./lib/keycloak-local');
+const { loadLocalConfig, createAdminClient } = require('./lib/keycloak-local');
 const { configure } = require('./configure_keycloak_local');
 const { configureTheme } = require('./configure_keycloak_theme');
 
@@ -39,14 +37,14 @@ async function provision() {
             method: 'POST', body: JSON.stringify([userRole])
         });
     }
-    const secret = (await admin.request(`/clients/${client.id}/client-secret`)).body.value;
+    let secret = (await admin.request(`/clients/${client.id}/client-secret`)).body.value;
+    if (!secret) secret = (await admin.request('/clients/' + client.id + '/client-secret', { method: 'POST' })).body.value;
     if (!secret) throw new Error('No service client secret returned.');
-    const filename = path.join(root, 'backend/.env.keycloak.local');
-    fs.writeFileSync(filename, [
-        `KEYCLOAK_URL=${admin.base}`, `KEYCLOAK_REALM=${admin.realm}`, 'KEYCLOAK_AUDIENCE=tts-backend',
-        `KEYCLOAK_SERVICE_CLIENT_ID=${clientId}`, `KEYCLOAK_SERVICE_CLIENT_SECRET=${secret}`
-    ].join('\n') + '\n', { mode: 0o600 });
-    console.log('Configured backend service account and registration profile; private settings saved to backend/.env.keycloak.local.');
+    require('./lib/local-env').updateLocal({
+        KEYCLOAK_URL: admin.base, KEYCLOAK_REALM: admin.realm, KEYCLOAK_AUDIENCE: 'tts-backend',
+        KEYCLOAK_SERVICE_CLIENT_ID: clientId, KEYCLOAK_SERVICE_CLIENT_SECRET: secret,
+    }, { replace: true });
+    console.log('Configured backend service account and registration profile; private settings saved to backend/.env.');
 }
 if (require.main === module) provision().catch((error) => { console.error(error.message); process.exitCode = 1; });
 module.exports = { provision };

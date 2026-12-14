@@ -15,7 +15,7 @@ async function check({ serve = false } = {}) {
     const admin = createAdminClient(config);
     const prefix = `phase3-${crypto.randomBytes(6).toString('hex')}`;
     const password = `Check!${crypto.randomBytes(24).toString('hex')}`;
-    const runtime = dotenv.parse(fs.readFileSync(path.join(root, 'backend/.env.keycloak.local')));
+    const runtime = dotenv.parse(fs.readFileSync(path.join(root, 'backend/.env')));
     Object.assign(process.env, runtime, { MONGODB_URI: 'mongodb://127.0.0.1:27018/tts_phase3_checks', PORT: '0',
         R2_ACCOUNT_ID: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', R2_BUCKET: '' });
     let server, clientId, fixtureFile;

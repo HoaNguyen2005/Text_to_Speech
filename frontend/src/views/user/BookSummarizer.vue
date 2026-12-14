@@ -2,7 +2,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import UiIcon from '@/components/UiIcon.vue';
 import StudioBanner from '@/components/StudioBanner.vue';
-import { getLocaleTag, translate } from '@/composables/useLocale';
+import { getLocaleTag } from '@/composables/useLocale';
 import { confirmAction, useFeedback, notify } from '@/composables/useNotifications';
 import BookAttribution from '@/components/BookAttribution.vue';
 import BookDraftEditor from '@/components/BookDraftEditor.vue';
@@ -30,21 +30,7 @@ const targetMinutes = ref(10);
 const ratePercent = ref(0);
 const durationInput = ref(null), sourceInput = ref(null), sourceDurationIssue = ref(null);
 const validDuration = computed(() => Number.isInteger(targetMinutes.value) && targetMinutes.value >= 1 && targetMinutes.value <= limits.value.bookMinutes);
-const ttsProvider = ref('edge');
-const availableProviders = ref([
-  { provider_id: 'edge', name: 'Edge-TTS + OpenVoice', is_active: true },
-  { provider_id: 'vieneu', name: 'VieNeu-TTS', is_active: true },
-]);
-const providersLockedOut = computed(() => availableProviders.value.length === 0);
-const providerNames = computed(() => ({
-  edge: translate('Tiêu chuẩn · Nhanh & ổn định'),
-  vieneu: translate('Tự nhiên · Giàu ngữ điệu (VieNeu)'),
-}));
-const providerDisplayName = (item) => providerNames.value[item?.provider_id] || item?.name || '';
-const providerHint = computed(() => ({
-  edge: 'Xử lý nhanh, phù hợp sách nói dài và giọng riêng cơ bản.',
-  vieneu: 'Ngữ điệu tiếng Việt tự nhiên, phù hợp kể chuyện và đọc sách.',
-}[ttsProvider.value] || ''));
+const providerLocked = ref(false);
 const dragging = ref(false);
 const selectedVoiceId = ref('');
 const voiceChoices = ref({ standard: [], clone: [] });
@@ -55,7 +41,6 @@ const chosenVoice = computed(() => availableVoices.value.find((voice) => voice.c
 const voiceTierClass = voice => (voice?.class === 'gold' || voice?.class === 'diamond') ? voice.class : '';
 const selectedVoiceTier = computed(() => voiceTierClass(selected.value?.selected_voice || chosenVoice.value));
 const voiceMode=computed(()=>chosenVoice.value?.voice_mode||'standard');
-watch(ttsProvider, () => { selectedVoiceId.value = ''; fetchVoiceChoices(); });
 const reading = ref(false);
 const submitting = ref(false);
 const creating = ref(false);
@@ -74,7 +59,7 @@ const workerOnline = ref(null);
 const draftEditor = ref(null);
 const workspace = computed(() => Boolean(selected.value) || creating.value);
 const navigationLocked = computed(() => reading.value || submitting.value || Boolean(draftEditor.value?.working));
-watch([fullText, targetMinutes, ttsProvider, selectedVoiceId, () => draftEditor.value?.ratePercent ?? ratePercent.value], () => { sourceDurationIssue.value = null; });
+watch([fullText, targetMinutes, selectedVoiceId, () => draftEditor.value?.ratePercent ?? ratePercent.value], () => { sourceDurationIssue.value = null; });
 async function focusDuration() {
   await nextTick();
   durationInput.value?.scrollIntoView({ behavior:'smooth', block:'center' });
@@ -102,7 +87,7 @@ async function startNewSummary(minutes = 10) {
   selected.value = null;
   sourceName.value = ''; bookTitle.value = ''; bookAuthor.value = ''; sourceCitation.value = ''; fullText.value = '';
   targetMinutes.value = Number.isInteger(minutes) && minutes >= 1 && minutes <= limits.value.bookMinutes ? minutes : 10;
-  ratePercent.value = 0; selectedVoiceId.value = ''; ttsProvider.value = availableProviders.value[0]?.provider_id || 'edge';
+  ratePercent.value = 0; selectedVoiceId.value = '';
   requestId = null; requestSignature = null;
   sourceDurationIssue.value = null; fileStatus.value = ''; fileError.value = ''; errorMessage.value = ''; statusMessage.value = '';
   await nextTick();
@@ -139,19 +124,12 @@ async function fetchVoiceChoices() {
   loadingVoices.value = true;
   voiceError.value = '';
   try {
-    const { data } = await api.get('/api/book-jobs/voices', { params:{provider:ttsProvider.value}, timeout: 20000 });
+    const { data } = await api.get('/api/book-jobs/voices', { params:{provider:'vieneu'}, timeout: 20000 });
     if (disposed) return;
-    if (Array.isArray(data.providers)) {
-      availableProviders.value = data.providers;
-      if (availableProviders.value.length && !availableProviders.value.some((p) => p.provider_id === ttsProvider.value)) {
-        loadingVoices.value = false;
-        ttsProvider.value = availableProviders.value[0].provider_id;
-        return;
-      }
-    }
+    providerLocked.value = Boolean(data.provider_locked);
     voiceChoices.value = data;
-    if (!chosenVoice.value) selectedVoiceId.value = '';
-    if (!availableProviders.value.length) voiceError.value = 'Tất cả bộ tạo giọng đang tạm khóa bởi quản trị viên.';
+    if (!chosenVoice.value || chosenVoice.value.usable === false) selectedVoiceId.value = '';
+    if (providerLocked.value) voiceError.value = 'Quản trị viên đang tạm khóa VieNeu-TTS. Vui lòng thử lại sau.';
   } catch (error) {
     voiceError.value = error.response?.data?.error || 'Chưa tải được danh sách giọng. Hãy thử tải lại.';
   } finally { loadingVoices.value = false; }
@@ -284,7 +262,7 @@ async function processBook() {
   if (!validDuration.value) {
     errorMessage.value = 'Thời lượng phải nằm trong giới hạn của gói hiện tại.'; return;
   }
-  if (!chosenVoice.value || loadingVoices.value || voiceError.value) {
+  if (!chosenVoice.value || chosenVoice.value.usable === false || loadingVoices.value || voiceError.value) {
     errorMessage.value = 'Vui lòng tải danh sách và chọn giọng đọc cụ thể trước khi tạo sách nói.'; return;
   }
   if (!bookTitle.value.trim()) {
@@ -299,12 +277,12 @@ async function processBook() {
   // A network retry of the same submission reuses the id; a successful new request gets a new id.
   const metadata = { title: bookTitle.value.trim(), author: bookAuthor.value.trim(), source: sourceCitation.value.trim() };
   const requestedRate = ratePercent.value;
-  const signature = [fullText.value, sourceName.value, targetMinutes.value, voiceMode.value, ttsProvider.value, selectedVoiceId.value, requestedRate, JSON.stringify(metadata)].join('\0');
+  const signature = [fullText.value, sourceName.value, targetMinutes.value, voiceMode.value, selectedVoiceId.value, requestedRate, JSON.stringify(metadata)].join('\0');
   if (!requestId || requestSignature !== signature) { requestId = crypto.randomUUID(); requestSignature = signature; }
   try {
     const response = await api.post('/api/book-jobs', { text: fullText.value, title: metadata.title, book_metadata: metadata,
       speech:{version:'speech-v1',profile:'auto',normalize:false,dictionary:[],rate_percent:requestedRate},
-      target_minutes: targetMinutes.value, voice_mode: voiceMode.value, tts_provider:ttsProvider.value, voice_id: chosenVoice.value.voice_id, request_id: requestId }, { timeout: 20000 });
+      target_minutes: targetMinutes.value, voice_mode: voiceMode.value, tts_provider:'vieneu', voice_id: chosenVoice.value.voice_id, request_id: requestId }, { timeout: 20000 });
     ++selectionVersion;
     selected.value = response.data;
     ratePercent.value = requestedRate;
@@ -478,25 +456,17 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         </div>
         <div v-if="sourceDurationIssue" class="book-source-duration" role="alert"><small>{{ sourceDurationIssue.max_minutes ? $t('Nguồn hiện tại gợi ý tối đa khoảng {0} phút.',[sourceDurationIssue.max_minutes]) : $t('Hãy bổ sung nội dung nguồn để tạo bản tóm tắt từ 1 phút.') }}</small><small>{{ $t('Sau khi điều chỉnh, bấm Tạo bản tóm tắt để gửi yêu cầu mới.') }}</small><button v-if="sourceDurationIssue.max_minutes" type="button" class="btn small" :disabled="busy" @click="useSuggestedDuration">{{ $t('Chọn {0} phút',[sourceDurationIssue.max_minutes]) }}</button><button v-else type="button" class="btn small" :disabled="busy" @click="focusSource">{{ $t('Bổ sung nội dung') }}</button></div>
         <div class="book-voice-settings">
-          <div class="field">
-            <label for="book-tts-provider">{{ $t('Bộ tạo giọng') }}</label>
-            <select id="book-tts-provider" v-model="ttsProvider" class="input" :disabled="busy || loadingVoices || providersLockedOut">
-              <option v-if="providersLockedOut" value="" disabled>{{ $t('Tất cả bộ tạo giọng đang tạm khóa') }}</option>
-              <option v-for="item in availableProviders" :key="item.provider_id" :value="item.provider_id">{{ providerDisplayName(item) }}</option>
-            </select>
-            <small v-if="providerHint">{{ $t(providerHint) }}</small>
-          </div>
           <div class="field book-voice-choice">
             <label>{{ $t('Chọn giọng đọc') }} <span aria-hidden="true">*</span></label>
-            <VoicePicker v-model="selectedVoiceId" :voices="availableVoices" :provider="ttsProvider" :loading="loadingVoices" :disabled="busy||!!voiceError||providersLockedOut" @refresh="fetchVoiceChoices" />
+            <VoicePicker v-model="selectedVoiceId" :voices="availableVoices" :loading="loadingVoices" :disabled="busy||!!voiceError||providerLocked" @refresh="fetchVoiceChoices" />
             <p v-if="voiceError" class="text-muted">{{ $t(voiceError) }}</p>
-            <small v-else-if="!loadingVoices && !availableVoices.length">{{ $t("Chưa có giọng mẫu được phép dùng. Hãy thêm giọng hoặc chọn loại giọng tiêu chuẩn.") }}</small>
+            <small v-else-if="!loadingVoices && !availableVoices.length">{{ $t("Chưa có giọng đọc khả dụng. Hãy tải lại danh sách.") }}</small>
             <button type="button" class="text-button book-refresh-voices" :disabled="busy || loadingVoices" :aria-label="$t('Tải lại danh sách giọng')" @click="fetchVoiceChoices"><UiIcon name="refresh" />{{ $t("Tải lại") }}</button>
           </div>
         </div>
         <SpeechRateControl v-model="ratePercent" :disabled="busy" :hint="$t('Có thể đổi tốc độ sau khi có bản tóm tắt, trước khi tạo âm thanh.')" class="book-new-rate" />
         <details class="book-settings-help"><summary>{{ $t('Lưu ý khi tạo') }}</summary><p>{{ $t('Xem lại bản tóm tắt trước khi tạo âm thanh. Nguồn ngắn có thể cho thời lượng ngắn hơn.') }}</p><p>{{ $t('Để đổi giọng đã gửi, hãy tạo yêu cầu mới.') }}</p></details>
-        <div class="settings-actions"><button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || loadingVoices || !!voiceError || providersLockedOut || !fullText.trim()" @click="processBook"><LoadingRing v-if="submitting" /><UiIcon v-else name="wave" />{{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}</button></div>
+        <div class="settings-actions"><button type="button" class="btn primary full" :disabled="busy || !validDuration || !chosenVoice || chosenVoice.usable === false || loadingVoices || !!voiceError || providerLocked || !fullText.trim()" @click="processBook"><LoadingRing v-if="submitting" /><UiIcon v-else name="wave" />{{ submitting ? $t("Đang gửi…") : $t('Tạo bản tóm tắt') }}</button></div>
         <p v-if="workerOnline === false" class="notice">{{ $t("Worker đang tắt. Yêu cầu sẽ chờ xử lý.") }}</p>
 
       </section>
@@ -504,7 +474,7 @@ onBeforeUnmount(() => { disposed = true; ++selectionVersion; clearTimeout(timer)
         <div class="panel-heading"><h2 id="book-review-settings-title"><UiIcon name="headphones" />{{ $t('Duyệt & âm thanh') }}</h2></div>
         <div class="book-locked-config">
           <strong>{{ selected?.title || bookTitle }}</strong>
-          <span>{{ selected?.target_minutes || targetMinutes }} {{ $t('phút') }} · {{ providerNames[selected?.selected_voice?.provider || ttsProvider] || providerNames.edge }}</span>
+          <span>{{ selected?.target_minutes || targetMinutes }} {{ $t('phút') }} · VieNeu-TTS</span>
           <span class="voice-name-frame" :class="selectedVoiceTier ? `is-${selectedVoiceTier}` : ''"><span v-if="selected?.selected_voice?.voice_id || chosenVoice?.voice_id" class="inline-voice-orb" :class="selectedVoiceTier ? `is-${selectedVoiceTier}` : ''"><VoiceOrbAvatar :seed="selected?.selected_voice?.voice_id || chosenVoice?.voice_id" /></span><span :class="selectedVoiceTier ? `tier-text-${selectedVoiceTier}` : ''">{{ selected?.selected_voice?.name || chosenVoice?.name }}</span></span>
         </div>
         <div id="book-speech-settings" />

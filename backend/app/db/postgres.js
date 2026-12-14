@@ -23,8 +23,10 @@ const MIGRATIONS = [
     { version: '013-main-book-queue', file: 'migrations/20261119090100_main_book_queue.sql' },
     { version: '014-tts-providers', file: 'migrations/20261122115000_tts_providers.sql' },
     { version: '015-voice-nation', file: 'migrations/20261122161000_voice_nation.sql' },
+    { version: '016-retire-old-tts', file: 'migrations/20261214000000_retire_old_tts.sql', dataOnly: true },
 ];
-const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
+// A catalog cleanup does not change the schema required by running workers.
+const SCHEMA_VERSION = MIGRATIONS.findLast(migration => !migration.dataOnly).version;
 function createPool(connectionString, direct) {
     const { Pool } = require('pg');
     if (!connectionString) throw new Error('Cần cấu hình DATABASE_URL cho database PostgreSQL ứng dụng.');

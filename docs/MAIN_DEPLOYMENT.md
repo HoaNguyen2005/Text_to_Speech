@@ -1,21 +1,8 @@
-# Triển khai hai nhánh Text2Speech
+# Triển khai Text2Speech
 
-| Nhánh | Bộ tạo giọng | Cloudflare Pages |
-| --- | --- | --- |
-| `main` | Edge-TTS + OpenVoice V2, VieNeu-TTS v3 Turbo | [text2speech-main.pages.dev](https://text2speech-main.pages.dev), project `text2speech-main` |
-| `codex/omnivoice-windows` | Bản thử nghiệm có thêm OmniVoice | [text2speech-at0.pages.dev](https://text2speech-at0.pages.dev), project `text2speech` |
-
-Project main đã liên kết GitHub, production branch `main`, tự build khi push
-nhánh main và tắt preview cho các nhánh khác. Project cũ giữ nguyên cấu hình.
-API của bản OmniVoice là `https://text2speech-backend.onrender.com`. API cho
-`main` triển khai thành web service Render Free riêng ở Singapore, branch
-`main`, root `backend`, build `npm ci`, start `node server.js`, health check
-`/api/health`. Dùng URL Render cấp cho dịch vụ mới khi cấu hình Pages.
-
-Giao diện của `main` dùng cùng sidebar, Particles, Floating Lines, dropdown và
-hiệu ứng thông báo với nhánh thử nghiệm. Main không có service, lựa chọn API hay
-lệnh cài OmniVoice. Dữ liệu và âm thanh đã tạo không bị xóa; yêu cầu OmniVoice cũ
-cần được tiếp tục bằng đúng bản thử nghiệm, không tự chuyển sang model khác.
+Frontend trên [Cloudflare Pages](https://text2speech-main.pages.dev) lấy mã từ nhánh `main`.
+Backend Render dùng thư mục `backend`, build bằng `npm ci`, chạy `node server.js`
+và kiểm tra tại `/api/health`. Xem [trạm VieNeu-TTS](PC_AGENT_SETUP.md) cho phần GPU.
 
 ## Tạo project Pages cho main
 
@@ -54,7 +41,7 @@ Sau khi Cloudflare cấp domain, dùng đúng origin thực tế, chẳng hạn
 2. Trong Keycloak, realm `tts-local`, client `tts-frontend`, thêm
    `https://text2speech-main.pages.dev/*` vào Valid redirect URIs và Valid post
    logout redirect URIs; thêm origin không có `/*` vào Web origins. Giữ cấu hình cũ.
-3. Kiểm tra trang mới, đăng nhập/đăng xuất, tải danh sách giọng của cả hai bộ tạo.
+3. Kiểm tra trang mới, đăng nhập/đăng xuất, tải danh sách giọng của VieNeu-TTS.
 
 ## API và worker riêng cho main
 
@@ -109,6 +96,4 @@ git pull --ff-only origin main
 .\deploy\gpu-node.ps1 -Action all
 ```
 
-Chỉ chạy bộ lệnh cho máy tương ứng. Main vẫn sử dụng dịch vụ Edge-TTS làm giọng
-nền cho OpenVoice; quyền thương mại của OpenVoice không thay thế điều khoản
-dịch vụ Microsoft. VieNeu v3 Turbo có giấy phép Apache 2.0.
+Chỉ chạy bộ lệnh cho máy tương ứng.

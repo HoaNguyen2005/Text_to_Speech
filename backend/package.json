@@ -1,20 +1,21 @@
 {
   "name": "backend-node",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Text2Speech API and audiobook worker",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "worker:books": "node workers/book.worker.js",
     "worker:books:main": "node workers/main-queue.js",
     "books:init": "node scripts/init_book_audio.js",
+    "voices:seed": "node scripts/seed_voices.js",
     "db:init": "node scripts/init_app_postgres.js",
     "db:migrate": "node scripts/migrate_postgres_schema.js",
     "db:status": "node scripts/postgres_status.js",
     "db:import:preview": "node scripts/import_mongodb_postgres.js",
     "db:import": "node scripts/import_mongodb_postgres.js --execute",
     "backup:postgres": "node scripts/backup_app_postgres.js",
-    "test": "node scripts/check_keycloak_phase3.js",
+    "test": "node scripts/check_tts_providers.js && node scripts/check_voice_lock.js && node scripts/check_history_voice_names.js && node scripts/check_account_tiers.js && node scripts/check_migration_digest.js && node scripts/check_profile.js && node scripts/check_profile_sync.js",
     "test:auth": "node scripts/check_keycloak_phase3.js",
     "test:tiers": "node scripts/check_account_tiers.js",
     "test:tiers:postgres": "node scripts/check_account_tiers_postgres.js",
@@ -37,15 +38,14 @@
     "@aws-sdk/client-s3": "^3.1145.0",
     "@aws-sdk/s3-request-presigner": "^3.1145.0",
     "@google/generative-ai": "^0.24.1",
-    "@supabase/supabase-js": "^2.116.0",
-    "axios": "^1.20.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jose": "6.2.12",
-    "mammoth": "^1.12.2",
-    "mongoose": "^9.10.2",
     "multer": "^2.4.0",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "mongoose": "^9.10.2"
   }
 }

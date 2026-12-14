@@ -69,7 +69,7 @@ async function render(user,body,preview=false,onProgress) {
     const generation = preview ? null : { jobId, owner:String(user._id), controller:new AbortController(), saving:false };
     const signal = generation?.controller.signal;
     if (generation) activeGeneration = generation;
-    let historySaved=false, prefetch;
+    let historySaved=false;
     async function guard() {
         signal?.throwIfAborted();
         user=await tiers.currentUser(user);
@@ -93,9 +93,8 @@ async function render(user,body,preview=false,onProgress) {
         });
         const total = planned.parts.length;
         onProgress?.({stage:'synthesizing',job_id:jobId,completed:0,total});
-        if(!preview)prefetch=await require('./edge_prefetch.service')({jobId,provider,parts:planned.parts,payload,guard,signal});
         let previewBudget=30;
-        for(const [index,part] of planned.parts.entries()) {
+        for(const part of planned.parts) {
             if(preview && (previewBudget<=0 || parts.length>=8))break;
             await guard();
             let current=part;
@@ -103,7 +102,6 @@ async function render(user,body,preview=false,onProgress) {
                 const words=part.text.split(/\s+/u),limit=Math.max(1,Math.floor(Math.max(0,previewBudget-part.pause_ms/1000)*300*(1+part.rate_percent/100)/60));
                 current={...part,text:speech.clipText(part.text,limit),pause_ms:words.length>limit?0:part.pause_ms};
             }
-            if(prefetch){await prefetch.ready(index);prefetch.advance(index+1);}
             const request=await payload(current),partId=request.part_id;
             const audio=await engine('part',request,signal);
             await guard();
@@ -155,10 +153,10 @@ async function render(user,body,preview=false,onProgress) {
         }
         if (signal?.aborted) {
             // Engine cleanup signals cancellation even if its current inference needs time to return.
-            void Promise.all([cleanEngine(), prefetch?.close()]).catch(() => console.warn('[SPEECH] Chưa dọn xong lượt đã hủy.'));
+            void cleanEngine().catch(() => console.warn('[SPEECH] Chưa dọn xong lượt đã hủy.'));
             running--;
         } else {
-            try { await prefetch?.close(); } finally { running--; }
+            running--;
             if(!historySaved)for(const item of published) {
                 if(storage.isStorageKey(item))await storage.deletePendingStudioFile(item).catch(()=>{});
                 else if(path.dirname(item)===path.resolve(__dirname,'../../public/audio/generated')&&path.basename(item).startsWith(`studio-${jobId}-`))await fs.unlink(item).catch(()=>{});

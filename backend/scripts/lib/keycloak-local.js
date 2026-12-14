@@ -5,7 +5,7 @@ const dotenv = require('dotenv');
 const root = path.resolve(__dirname, '../../..');
 function loadLocalConfig(overrides = {}) {
     const env = {};
-    for (const filename of ['keycloak/.env', 'backend/.env.migration.local']) {
+    for (const filename of ['keycloak/.env', 'backend/.env']) {
         const absolute = path.join(root, filename);
         if (fs.existsSync(absolute)) Object.assign(env, dotenv.parse(fs.readFileSync(absolute)));
     }

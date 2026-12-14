@@ -54,7 +54,7 @@ async function present(job, includeScript = true) {
     delete value.delete_requested;
     if (value.retry_state) { value.retry_state = { ...value.retry_state }; delete value.retry_state.scope; }
     if (value.selected_voice) {
-        const { voice_id, name, gender, provider = 'edge',origin } = value.selected_voice;
+        const { voice_id, name, gender, provider,origin } = value.selected_voice;
         value.selected_voice = { voice_id, name, gender, provider,origin };
     }
     if (value.result) value.result = { ...value.result, audio_url: await storage.resolveUrl(value.result.audio_url), subtitle_url: await storage.resolveUrl(value.result.subtitle_url) };

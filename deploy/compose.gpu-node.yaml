@@ -20,7 +20,7 @@ services:
       - ../backend/data/book-audio:/app/backend/data/book-audio
       - gpu-vieneu-cache:/home/tts/.cache
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health/ready', timeout=5).read()"]
+      test: [ "CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8001/health/ready', timeout=5).read()" ]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -28,19 +28,17 @@ services:
     stop_grace_period: 25m
 
   engine:
-    image: text2speech-engine:gpu-cu128
-    build:
-      context: ../engine
-      dockerfile: Dockerfile.gpu
+    image: text2speech-engine:vieneu
+    build: ../engine
     init: true
     restart: unless-stopped
-    gpus: all
+    depends_on:
+      vieneu: { condition: service_healthy }
     env_file:
       - path: ./engine.gpu.env
         format: raw
     environment:
       VIENEU_URL: http://vieneu:8001
-      OPENVOICE_WATERMARK: '0'
       ENGINE_NODE_ROLE: gpu
       TUNNEL_METRICS_URL: http://tunnel:2000/metrics
       REMOTE_BACKEND_URLS: ${TTS_GPU_BACKEND_URLS:-https://text2speech-main-backend.onrender.com,https://text2speech-backend.onrender.com}
@@ -49,11 +47,8 @@ services:
     volumes:
       - ../backend/data/book-audio:/app/backend/data/book-audio
       - ../backend/public/audio:/app/backend/public/audio
-      - ../engine/checkpoints/converter:/app/engine/checkpoints/converter
-      - gpu-engine-cache:/home/tts/.cache
-      - gpu-engine-processed:/app/engine/processed
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=5).read()"]
+      test: [ "CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=5).read()" ]
       interval: 15s
       timeout: 10s
       retries: 10
@@ -63,13 +58,11 @@ services:
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: ["tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "--url", "http://engine:8000"]
+    command: [ "tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "--url", "http://engine:8000" ]
     depends_on:
       engine:
         condition: service_healthy
 
 volumes:
   gpu-vieneu-cache:
-  gpu-engine-cache:
-  gpu-engine-processed:
 

@@ -110,7 +110,11 @@ async function processJob(job, aiProgress) {
     if (!selectedVoice || !selectedVoice.voice_id || !['male', 'female'].includes(selectedVoice.gender)) {
         throw new Error('Chưa có giọng đọc được chọn cho yêu cầu cũ. Hãy tạo yêu cầu mới và chọn giọng cụ thể.');
     }
-    require('../app/services/tts_provider.service').validate(selectedVoice.provider || 'edge');
+    const providers = require('../app/services/tts_provider.service');
+    if (selectedVoice.provider !== providers.defaultProvider || !selectedVoice.model_revision) {
+        throw new Error('Giọng của yêu cầu cũ không còn được hỗ trợ. Hãy tạo yêu cầu mới với VieNeu-TTS.');
+    }
+    const voiceSettings = providers.settings(selectedVoice.provider, selectedVoice.preset, selectedVoice.model_revision);
     if (checkpoint.voice && ['voice_id', 'gender', 'file_path', 'provider', 'model_revision', 'preset'].some((key) => checkpoint.voice[key] !== selectedVoice[key])) {
         throw new Error('Giọng đọc không khớp checkpoint. Hãy tạo yêu cầu mới khi muốn đổi giọng.');
     }
@@ -149,10 +153,11 @@ async function processJob(job, aiProgress) {
         owner.role = currentRole;
         const tiers=require('../app/services/account_tier.service');
         tiers.assertBookSubmissionAllowed(owner,{textLength:job.source?.length||0,targetMinutes:job.target_minutes});
+        await providers.ensureActive(selectedVoice.provider);
         if (checkpoint.voice && job.voice_mode === 'clone') {
             const voice = await Voice.findOne({ voice_id: checkpoint.voice.voice_id, is_active: true }).lean();
             if (!require('../app/services/voice_access').visible(voice,owner)) throw new Error('Giọng đọc đã bị ẩn, xóa hoặc bạn không còn quyền sử dụng.');
-            tiers.assertVoiceAccessAllowed(owner,voice,selectedVoice.provider||'edge',job.voice_mode);
+            tiers.assertVoiceAccessAllowed(owner,voice,selectedVoice.provider,job.voice_mode);
             if (voice.file_path !== checkpoint.voice.file_path || voice.gender !== checkpoint.voice.gender) throw new Error('Giọng mẫu đã thay đổi. Hãy tạo yêu cầu mới để giữ âm sắc thống nhất.');
         }
     }
@@ -250,14 +255,14 @@ async function processJob(job, aiProgress) {
             const stat = await fs.stat(path.join(__dirname, '..', voice.file_path));
             revision = `${stat.size}:${stat.mtimeMs}`;
         }
-        checkpoint.referenceKey = hash(`${voice.file_path || voice.gender}:${revision}`);
+        checkpoint.referenceKey = hash(`${voice.file_path || voice.voice_id}:${voice.model_revision}:${revision}`);
         await save('outline', 27);
     }
     async function makePart(text, partId, stage = 'audio') {
         const voice = checkpoint.voice;
         const url = job.voice_mode === 'clone' && storage.isStorageKey(voice.file_path) ? await storage.resolveUrl(voice.file_path) : undefined;
         return timed(stage, () => engine('part', { job_id: String(job._id), part_id: partId, text, mode: job.voice_mode,
-            gender: voice.gender, style: checkpoint.plan.style, reference_key: checkpoint.referenceKey,
+            ...voiceSettings, gender: voice.gender, style: checkpoint.plan.style, reference_key: checkpoint.referenceKey,
             reference_audio_url: url, reference_file: voice.file_path ? path.basename(voice.file_path) : undefined }, guard));
     }
     const partId = (text) => hash(JSON.stringify([config.version, text, job.voice_mode, checkpoint.voice.gender, checkpoint.referenceKey, checkpoint.plan.style]));
@@ -343,7 +348,7 @@ async function processJob(job, aiProgress) {
     checkpoint.scriptBudget = { target_units: targetUnits, actual_units: scriptUnits(), estimated_seconds: scriptUnits() * 60 / checkpoint.rate };
     await save('script', 55);
     if (outsideTotalBudget()) throw new Error(`Kịch bản hiện ước tính ${Math.round(checkpoint.scriptBudget.estimated_seconds)} giây, mục tiêu ${job.target_minutes * 60} giây. Đã giữ bản nháp để thử lại chỉnh độ dài; chưa tạo âm thanh lệch quá nhiều.`);
-    // Sentence boundaries with a hard character cap keep Edge-TTS AND OpenVoice bounded.
+    // Sentence boundaries with a hard character cap bound the VieNeu-TTS input.
     const texts = [attributionIntro, ...checkpoint.scripts].flatMap((text) => llm.splitText(text, 1200));
     if (texts.length > 300) throw new Error('Kịch bản có quá nhiều đoạn. Tạo yêu cầu mới với thời lượng ngắn hơn.');
     checkpoint.parts ||= [];
@@ -556,7 +561,7 @@ function safeMessage(error) {
     if (error.pgCode || /postgres|database|query|ECONNREFUSED|ECONNRESET/i.test(error.message)) return 'Không lưu được tiến độ vào PostgreSQL. Kiểm tra kết nối rồi thử lại.';
     if (error.status) return 'Không kiểm tra được trạng thái tài khoản Keycloak. Kiểm tra Docker/Keycloak rồi thử lại.';
     // Only known, authored Vietnamese messages are exposed; SDK errors may contain credentials/URLs.
-    if (/^(Cần |Phần |Gemini |Không |Dàn |Danh sách tiêu đề |Tiêu đề |Ghi |Đề |Kịch |Nguồn |Giọng |Tài |Chưa |Pipeline |Tốc |Đoạn |Yêu |Khóa |Bản |Nội |Nhịp |Cao |Đối |OpenVoice |Edge|FFmpeg)/.test(error.message)) return error.message.slice(0, 500);
+    if (/^(Cần |Phần |Gemini |Không |Dàn |Danh sách tiêu đề |Tiêu đề |Ghi |Đề |Kịch |Nguồn |Giọng |Tài |Chưa |Pipeline |Tốc |Đoạn |Yêu |Khóa |Bản |Nội |Nhịp |Cao |Đối |VieNeu|FFmpeg)/.test(error.message)) return error.message.slice(0, 500);
     return 'Xử lý sách nói bị gián đoạn. Kiểm tra cấu hình và dịch vụ, sau đó nhấn Thử lại.';
 }
 process.on('SIGINT', () => { stopping = true; });

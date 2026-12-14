@@ -6,19 +6,17 @@ const content = require('../app/services/book_content.service');
 
 async function main() {
     const user = { _id: '0123456789abcdef01234567', role: 'user' };
-    for (const provider of ['edge', 'vieneu']) {
-        assert.equal(providers.validate(provider), provider);
-        assert.equal(providers.settings(provider).provider, provider);
-    }
-    for (const provider of ['omnivoice', 'unknown', '', null]) {
+    assert.equal(providers.validate(), 'vieneu');
+    assert.equal(providers.settings().model_revision, providers.revision);
+    assert.deepEqual(voices.standardChoices().map(v => v.provider), Array(4).fill('vieneu'));
+    for (const provider of ['edge', 'unknown', '', null]) {
         assert.throws(() => providers.validate(provider), { status: 400 });
         assert.throws(() => providers.settings(provider), { status: 400 });
         for (const mode of ['standard', 'clone']) {
             await assert.rejects(voices.resolve(mode, 'old-voice', user, provider), { status: 400 });
         }
     }
-    const standard = await voices.resolve('standard', 'standard-female', user, 'edge');
-    assert.equal(standard.provider, 'edge');
+    await assert.rejects(voices.resolve('standard', 'standard-female', user), { status: 400 });
     const preset = await voices.resolve('standard', 'vieneu-truc-ly', user, 'vieneu');
     assert.equal(preset.provider, 'vieneu');
     assert.equal(preset.model_revision, providers.revision);
@@ -75,10 +73,10 @@ async function main() {
 
     // Verify admin locking / unlocking a TTS provider and filtering user choices.
     const initialList = await providers.list();
-    assert.equal(initialList.length, 2);
+    assert.deepEqual(initialList.map(p => p.provider_id), ['vieneu']);
     await providers.updateStatus('vieneu', { is_active: false });
     const publicAfterLock = await providers.list();
-    assert.deepEqual(publicAfterLock.map(p => p.provider_id), ['edge']);
+    assert.deepEqual(publicAfterLock, []);
     const adminAfterLock = await providers.list({ includeLocked: true });
     assert.equal(adminAfterLock.find(p => p.provider_id === 'vieneu').is_active, false);
     const lockedChoices = await voices.choices(user, 'vieneu');

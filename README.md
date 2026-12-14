@@ -1,67 +1,90 @@
 # Text2Speech
 
-Text2Speech chuyển văn bản thành bài giảng và sách nói tiếng Việt. Bạn có thể chọn giọng có sẵn hoặc tải giọng mẫu riêng, nghe thử, rồi tải kết quả hoặc mở lại từ lịch sử.
+Ứng dụng chuyển văn bản tiếng Việt thành bài giảng và sách nói. VieNeu-TTS v3 Turbo tổng hợp tiếng nói. Gemini hỗ trợ phân tích tài liệu và tạo bản thảo sách nói để người dùng duyệt.
 
-## Chạy trên máy hiện tại
+## Cấu trúc dự án
 
-Mở Docker Desktop, chờ Engine chạy rồi thực hiện từ thư mục gốc của repo:
+| Thư mục | Thành phần |
+| --- | --- |
+| `frontend/` | Vue 3, giao diện người dùng và quản trị, kiểm thử trình duyệt |
+| `backend/app/` | API Express, phân quyền, hạn mức, xử lý văn bản và lược đồ PostgreSQL |
+| `backend/workers/` | Hàng đợi sách nói, lưu tiến độ và ghép kết quả |
+| `backend/scripts/` | Khởi tạo, kiểm thử, di chuyển và sao lưu dữ liệu |
+| `engine/` | Cổng FastAPI và FFmpeg, dịch vụ mô hình riêng trong `vieneu_service/` |
+| `keycloak/` | Realm, giao diện đăng nhập và xác minh email |
+| `deploy/` | Docker Compose và các lệnh vận hành CPU/GPU |
+| `docs/` | Hướng dẫn chuyên đề và [sơ đồ cơ sở dữ liệu](docs/database/DATABASE.mmd) |
+
+## Chạy trên máy mới
+
+Dùng PowerShell ở thư mục gốc, Node.js 24.12 trở lên và Docker Desktop với Linux containers. Lần đầu cần Internet để cài thư viện, tải image và trọng số mô hình. Bản mã nguồn không chứa khóa dịch vụ, dữ liệu người dùng hoặc mô hình.
+
+### 1. Cài đặt và tạo cấu hình
 
 ```powershell
-.\deploy\stack.ps1 up
+npm --prefix backend ci
+npm --prefix frontend ci
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+npm --prefix backend run keycloak:init
+npm --prefix backend run books:init
 ```
 
-Mở [Text2Speech](http://localhost:5173). Compose khởi động frontend, API, worker, Engine và các dịch vụ local đi kèm. Sau khi sửa mã, build lại image của dịch vụ đã sửa rồi chạy `up`.
+Với cơ sở dữ liệu mới, đặt `PG_ALLOW_EMPTY_DATABASE=true` trong `backend/.env`. Điền `GEMINI_API_KEY` để tạo bản tóm tắt AI. Có thể giữ thanh toán tắt và để trống khóa R2 khi dùng thư mục âm thanh chung trên một máy.
 
-| Việc cần làm | Lệnh từ thư mục gốc |
-| --- | --- |
-| Xem trạng thái | `.\deploy\stack.ps1 status` |
-| Xem log Engine | `.\deploy\stack.ps1 logs -Service engine` |
-| Build giao diện mới | `.\deploy\stack.ps1 build -Service frontend` |
-| Dừng stack và giữ dữ liệu | `.\deploy\stack.ps1 stop` |
+### 2. Khởi tạo tài khoản dịch vụ và cơ sở dữ liệu
 
-Lần đầu dựng máy mới, xem phần cấu hình Compose trong [PHASE4.md](PHASE4.md). Nếu dùng Supabase PostgreSQL, đặt chuỗi kết nối Session Pooler vào `DATABASE_URL` trong `.env.local` hoặc `deploy/backend.env`. Công cụ `stack.ps1 prepare` tạo cấu hình cho PostgreSQL local. Giữ các file env và backup trong phạm vi riêng tư.
+Kiểm tra biến môi trường hệ thống và `.env.local` ở thư mục gốc trước khi chạy migration. Các giá trị này được ưu tiên hơn `backend/.env`. Trên máy mới chỉ cần cơ sở dữ liệu cục bộ do `db:init` tạo.
+
+```powershell
+docker compose --env-file keycloak/.env -f keycloak/compose.yaml up -d --build --wait postgres mailpit keycloak
+npm --prefix backend run keycloak:phase3
+npm --prefix backend run db:init
+npm --prefix backend run db:migrate
+.\deploy\stack.ps1 prepare
+```
+
+Với database đã chạy trước đây, migration `016-retire-old-tts` chỉ xóa mục bộ tạo cũ trong danh mục, giữ lịch sử âm thanh. Bản mới vẫn chạy được với schema 015 và chỉ liệt kê VieNeu-TTS. Sao lưu database trước khi áp dụng migration trên hệ thống có dữ liệu.
+
+`prepare` chỉ dùng khi tạo mới `deploy/backend.env`. Giữ nguyên tệp riêng trên máy đã cấu hình. Khi đổi khóa sau bước này, cần cập nhật cả cấu hình Docker tương ứng.
+
+### 3. Khởi động
+
+```powershell
+.\deploy\stack.ps1 build
+.\deploy\stack.ps1 up -LocalOnly
+.\deploy\stack.ps1 status
+```
+
+Mở [Text2Speech](http://localhost:5173), đăng ký tài khoản và xem thư thử trong [Mailpit](http://localhost:8025). Có thể kiểm tra [API](http://localhost:3000/api/health) và [Engine](http://localhost:8000/health/ready) riêng. Lần đầu tải mô hình có thể mất nhiều phút. Xem log bằng `.\deploy\stack.ps1 logs -Service vieneu`. Dừng bằng `.\deploy\stack.ps1 stop`.
+
+`up -LocalOnly` tắt hai tunnel của cụm Compose và bỏ bước đăng ký CPU thủ công. Tham số này không thay đổi địa chỉ database hoặc dịch vụ ngoài đã điền trong cấu hình. Lệnh `up` thông thường dành cho máy có chủ đích chạy tunnel phục vụ web online.
 
 ## Dùng ứng dụng
 
-1. **Tạo bài giảng:** nhập văn bản hoặc tải TXT, DOCX, PDF, chọn bộ tạo giọng và giọng đọc. Nghe thử trước khi tạo âm thanh nếu cần.
-2. **Sách nói AI:** tải tài liệu hoặc dán nội dung, chọn thời lượng 1–59 phút và giọng đọc. Tạo bản tóm tắt, duyệt nội dung rồi tạo âm thanh. Xem từng bước trong [Quy trình tạo sách nói](QUY_TRINH_TAO_SACH_NOI.md).
-3. **Giọng của bạn:** tải bản ghi riêng và quản lý giọng thuộc tài khoản của bạn. Admin quản lý giọng dùng chung ở `/admin`.
-4. **Lịch sử:** mở lại kết quả, tải âm thanh và tải bản tóm tắt hoặc phụ đề khi có.
-5. **Hồ sơ:** sửa tên và giới tính trong web. Quản lý email, mật khẩu và phiên đăng nhập qua Keycloak.
+- **Tạo giọng nói**. Nhập nội dung hoặc tải TXT, DOCX, PDF. Chọn giọng, chỉnh tốc độ, nghe thử và tạo âm thanh. Theo dõi tiến độ hoặc hủy yêu cầu trong khi xử lý.
+- **Sách nói AI**. Điền tên, nguồn, văn bản và thời lượng. Chọn giọng, gửi yêu cầu, kiểm tra bản thảo và duyệt trước khi xuất âm thanh. Xem [quy trình chi tiết](docs/QUY_TRINH_TAO_SACH_NOI.md).
+- **Giọng của bạn**. Gói Free lưu tối đa hai bản ghi riêng và nghe được mẫu. Gold và Diamond có thể dùng giọng riêng để tạo nội dung. Giọng hệ thống áp dụng hạng của từng giọng.
+- **Hồ sơ**. Cập nhật thông tin, email và mật khẩu. Xem lại tệp đã tạo trong **Lịch sử**.
 
-## Các thành phần
+Bốn giọng có sẵn đi kèm mô hình VieNeu. Lệnh tùy chọn `npm --prefix backend run voices:seed` chỉ dùng để nhập thêm hai tệp `male.wav` và `female.wav` do quản trị viên chuẩn bị trong `backend/public/audio/samples/` sau khi có tài khoản admin.
 
-| Thư mục | Vai trò | Cổng local |
-| --- | --- | --- |
-| `frontend/` | Vue 3 và Vite. Trang người dùng ở `src/views/user/`, trang admin ở `src/views/admin/`. | 5173 |
-| `backend/` | Express xác thực request, đọc/ghi PostgreSQL và điều phối Gemini, Engine, R2. Worker xử lý các yêu cầu sách nói. | 3000 |
-| `engine/` | FastAPI tạo tiếng nói bằng Edge-TTS + OpenVoice hoặc chuyển yêu cầu sang dịch vụ VieNeu-TTS. | 8000 |
-| `keycloak/` | Đăng nhập, đăng ký và quản lý quyền truy cập. PostgreSQL của Keycloak dùng database riêng. | 8080 |
-| `deploy/` | Cấu hình Docker, trạm GPU và đăng ký Engine dự phòng. | — |
+## Phạm vi cấu hình
 
-PostgreSQL ứng dụng lưu hồ sơ, giọng, yêu cầu và lịch sử. Các bản ghi trỏ tới tệp trong R2 hoặc thư mục audio local. Cấu hình triển khai trong repo dùng Supabase cho dữ liệu ứng dụng, Pages cho frontend, Render cho API và các trạm Engine CPU/GPU. Xem cách thiết lập trạm GPU trong [PC_AGENT_SETUP.md](PC_AGENT_SETUP.md).
-
-## Chạy từng dịch vụ để phát triển
-
-Dừng container tương ứng trước khi dùng chung cổng. Chạy một worker cho mỗi môi trường dữ liệu.
-
-- Cài Node dependencies bằng `npm ci --prefix backend` và `npm ci --prefix frontend`.
-- Cấu hình realm và service account theo [keycloak/PHASE3.md](keycloak/PHASE3.md). Địa chỉ API và Keycloak của frontend nằm trong [frontend/.env.example](frontend/.env.example).
-- Cấu hình database theo [POSTGRES_MIGRATION.md](POSTGRES_MIGRATION.md) hoặc điền `DATABASE_URL` của Supabase vào `.env.local`. Khai báo Gemini và R2 theo [backend/.env.example](backend/.env.example).
-- Tạo khóa Engine local bằng `npm --prefix backend run books:init`. Cài Python, FFmpeg và chạy Engine theo [engine/README.md](engine/README.md).
-- Mở terminal riêng cho `npm start`, `npm run worker:books` và `npm run dev` tại thư mục gốc. Dùng `npm run build` để kiểm tra bản build frontend.
-
-## Tài liệu theo công việc
-
-| Mục tiêu | Tài liệu |
+| Tệp | Mục đích |
 | --- | --- |
-| Chạy Docker, cập nhật container, xem log | [PHASE4.md](PHASE4.md) |
-| Thiết lập trạm GPU RTX 4060 và tunnel | [PC_AGENT_SETUP.md](PC_AGENT_SETUP.md) |
-| Đọc lịch sử chuyển từ MongoDB hoặc cấu hình PostgreSQL | [POSTGRES_MIGRATION.md](POSTGRES_MIGRATION.md) |
-| Xử lý lỗi sách nói, Gemini, preview, audio và SRT | [BOOK_AUDIO.md](BOOK_AUDIO.md) |
-| Hiểu luồng tóm tắt, đối chiếu, duyệt và tổng hợp audio | [QUY_TRINH_TAO_SACH_NOI.md](QUY_TRINH_TAO_SACH_NOI.md) |
-| Cài và chẩn đoán Engine, FFmpeg, OpenVoice | [engine/README.md](engine/README.md) |
-| Chọn và vận hành VieNeu-TTS | [VIENEU.md](VIENEU.md) |
-| Cấu hình Keycloak, tra cứu chuyển đổi tài khoản | [keycloak/README.md](keycloak/README.md) · [keycloak/PHASE3.md](keycloak/PHASE3.md) |
-| Chỉnh màu sắc, sáng/tối, ngôn ngữ trang xác thực | [keycloak/THEME.md](keycloak/THEME.md) |
-| Xem lịch sử phát triển và kết quả kiểm tra từng mốc | [PROCESS.md](PROCESS.md) |
+| `backend/.env` | Thiết lập chung trên máy cho API, worker, PostgreSQL, Keycloak và khóa Engine. Xem [mẫu](backend/.env.example). |
+| `keycloak/.env` | Thông tin khởi tạo quản trị và database của Keycloak. |
+| `deploy/backend.env` | Cấu hình mạng Docker dùng chung cho API và worker. Compose chỉ truyền khóa Engine cần thiết cho hai dịch vụ âm thanh. |
+| `frontend/.env` | Tùy chọn khi đổi địa chỉ công khai của API hoặc Keycloak. Mọi giá trị `VITE_*` đều có thể đọc được từ trình duyệt. |
+| `.env.local`, `deploy/*.env` khác | Ghi đè tùy máy hoặc triển khai riêng. Không cần cho bản demo mới. |
+
+Không chia sẻ tệp chứa bí mật, dữ liệu cá nhân, bản sao lưu hay thư mục làm việc nguyên trạng. Khi triển khai, xem [Keycloak](keycloak/README.md), [bản online](docs/MAIN_DEPLOYMENT.md), [GPU](docs/PC_AGENT_SETUP.md), [Engine](engine/README.md) và [gói tài khoản](docs/TAI_KHOAN_VIP.md).
+
+## Kiểm thử
+
+```powershell
+npm test
+npm run build
+```
+
+`npm test` chạy kiểm thử backend, mô phỏng gửi thư qua Apps Script và kiểm tra frontend bằng Chrome cài trên máy. Bài kiểm tra Chrome mở Vite trên địa chỉ loopback, dùng bộ lập kế hoạch đọc thật, giả lập phiên đăng nhập và phản hồi các dịch vụ. Xem [kiểm thử âm thanh](engine/README.md) để kiểm tra FFmpeg. Các bài thử cục bộ này không xác nhận chất lượng giọng, gửi thư, thanh toán hay kết nối dịch vụ thật.

@@ -1,6 +1,6 @@
 # Tài khoản VIP và SePay
 
-Áp dụng cho nhánh `main`: OpenVoice V2 (`edge`) và VieNeu. Tài khoản Free dùng được giọng hệ thống của cả hai bộ tạo giọng; clone giọng cá nhân bằng VieNeu cần Gold hoặc Diamond. Các giọng hệ thống Gold/Diamond cần đúng hạng tài khoản; nghe bản ghi mẫu vẫn được phép.
+Free được lưu tối đa hai mẫu giọng riêng và nghe thử bản ghi. Để tạo âm thanh bằng giọng riêng, tài khoản cần Gold hoặc Diamond. Giọng hệ thống được giới hạn theo hạng của từng giọng.
 
 ## Bật phần tài khoản
 
@@ -13,7 +13,7 @@
 
 Tạm giữ `BILLING_ENABLED=false`. Trang hồ sơ vẫn xem được quyền lợi, hạn mức và bảng giá; nút thanh toán bị tắt. Chỉ kiểm thử với dữ liệu giả lập; không có đường dẫn công khai để giả lập tiền vào hoặc tự đánh dấu đơn đã thanh toán.
 
-File mẫu: `deploy/billing.env.example`. Thêm các khóa vào `backend/.env` khi chạy Windows, `deploy/backend.env` khi chạy Docker, hoặc Environment của backend trên Render. Không thêm vào frontend và không commit file bí mật.
+File mẫu: `backend/.env.example`. Thêm các khóa vào `backend/.env` khi chạy Windows, `deploy/backend.env` khi chạy Docker, hoặc Environment của backend trên Render. Không thêm vào frontend và không commit file bí mật.
 
 Khi đã có tài khoản SePay:
 
@@ -50,6 +50,6 @@ docker stop text2speech-vip-test
 
 Đặt thêm `VIP_TEST_EXPORT_DIAGRAMS=true` khi chạy kiểm thử để sinh `DATABASE.dbml`/`DATABASE.mmd` từ schema đã áp dụng migration mới mà không cần thay database online. Sơ đồ này mô tả phiên bản code mới, chưa xác nhận migration đã chạy trên online.
 
-Hai Pages hiện dùng chung backend/database/worker. Trước khi bật VIP online cần triển khai kiểm tra quyền/hạn mức ở tất cả API và worker có thể ghi vào cùng database. Nếu giữ nhánh OmniVoice cũ, dùng backend và database riêng hoặc cập nhật cùng cơ chế VIP cho nhánh đó; worker cũ không có kiểm tra hạn mức có thể bỏ qua quyền của bản mới.
+Backend và worker phải dùng cùng chính sách hạn mức khi cùng ghi vào một cơ sở dữ liệu.
 
 Tài liệu giao thức: [Webhook SePay](https://docs.sepay.vn/tich-hop-webhooks.html), [API giao dịch](https://docs.sepay.vn/api-giao-dich.html).

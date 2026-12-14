@@ -127,9 +127,9 @@ onBeforeUnmount(()=>{closed=true;++version;clearTimeout(timer);document.removeEv
               <span class="plan-features" role="list">
                 <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} bài giảng mỗi ngày',[item.limits.lecturesPerDay]) }}<small>{{ $t('Tối đa {0} ký tự / bài',[item.limits.lectureChars]) }}</small></span></span>
                 <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} sách nói mỗi ngày',[item.limits.booksPerDay]) }}<small>{{ $t('Tối đa {0} phút / sách',[item.limits.bookMinutes]) }}</small></span></span>
-                <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} giọng đọc riêng',[item.limits.maxVoices]) }}</span></span>
+                <span role="listitem"><UiIcon name="check" /><span>{{ $t('Lưu tối đa {0} mẫu giọng riêng',[item.limits.maxVoices]) }}</span></span>
                 <span role="listitem"><UiIcon name="check" /><span>{{ item.limits.maxRevisions==null?$t('AI chỉnh sửa không giới hạn'):$t('{0} lượt AI chỉnh sửa / sách',[item.limits.maxRevisions]) }}</span></span>
-                <span role="listitem"><UiIcon name="check" /><span>{{ $t(item.limits.cloneProviders.includes('vieneu') ? 'Clone giọng với OpenVoice V2 và VieNeu' : 'Clone giọng với OpenVoice V2') }}</span></span>
+                <span role="listitem"><UiIcon name="check" /><span>{{ $t(item.limits.cloneProviders.includes('vieneu') ? 'Tạo âm thanh bằng giọng riêng với VieNeu-TTS' : 'Dùng giọng hệ thống hạng Free') }}</span></span>
                 <template v-if="item.plan_class === 'free'">
                   <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} lượt nghe thử mỗi ngày',[item.limits.previewsPerDay]) }}</span></span>
                   <span role="listitem"><UiIcon name="check" /><span>{{ $t('{0} yêu cầu sách nói cùng lúc',[item.limits.maxActiveBookJobs]) }}<small>{{ $t('Tối đa {0} ký tự nguồn / sách',[item.limits.bookChars]) }}</small></span></span>

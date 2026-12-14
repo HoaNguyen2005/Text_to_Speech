@@ -3,9 +3,9 @@ const db = require('../db/postgres');
 const { problem } = require('./keycloak.service');
 const VOICE_RANK = { free: 0, gold: 1, diamond: 2 };
 const TIERS = {
-    free: { maxVoices:2, lectureChars:5000, lecturesPerDay:5, bookMinutes:15, bookChars:150000, booksPerDay:2, maxActiveBookJobs:1, maxRevisions:2, previewsPerDay:20, cloneProviders:['edge'] },
-    gold: { maxVoices:10, lectureChars:12000, lecturesPerDay:20, bookMinutes:30, bookChars:500000, booksPerDay:6, maxActiveBookJobs:2, maxRevisions:8, previewsPerDay:60, cloneProviders:['edge','vieneu'] },
-    diamond: { maxVoices:30, lectureChars:20000, lecturesPerDay:50, bookMinutes:59, bookChars:1000000, booksPerDay:15, maxActiveBookJobs:3, maxRevisions:null, previewsPerDay:120, cloneProviders:['edge','vieneu'] },
+    free: { maxVoices:2, lectureChars:5000, lecturesPerDay:5, bookMinutes:15, bookChars:150000, booksPerDay:2, maxActiveBookJobs:1, maxRevisions:2, previewsPerDay:20, cloneProviders:[] },
+    gold: { maxVoices:10, lectureChars:12000, lecturesPerDay:20, bookMinutes:30, bookChars:500000, booksPerDay:6, maxActiveBookJobs:2, maxRevisions:8, previewsPerDay:60, cloneProviders:['vieneu'] },
+    diamond: { maxVoices:30, lectureChars:20000, lecturesPerDay:50, bookMinutes:59, bookChars:1000000, booksPerDay:15, maxActiveBookJobs:3, maxRevisions:null, previewsPerDay:120, cloneProviders:['vieneu'] },
 };
 function effectiveClass(user, now = new Date()) {
     if (user?.role === 'admin') return 'diamond';
@@ -29,8 +29,8 @@ async function currentUser(user, lock = false) {
     return resolveEffectiveUser({...row,role:user.role === 'admin' && row.role === 'admin' ? 'admin':'user'});
 }
 function deny(message) { throw problem(403,message,'TIER_LIMIT'); }
-function canUseVoice(user,voice,provider='edge',mode='clone') {
-    return VOICE_RANK[effectiveClass(user)] >= (VOICE_RANK[voice?.class || 'free'] ?? Infinity)
+function canUseVoice(user,voice,provider='vieneu',mode='clone') {
+    return provider === 'vieneu' && VOICE_RANK[effectiveClass(user)] >= (VOICE_RANK[voice?.class || 'free'] ?? Infinity)
         && (mode !== 'clone' || voice?.is_global || voice?.origin==='system' || limits(user).cloneProviders.includes(provider));
 }
 function assertVoiceAccessAllowed(user,voice,provider,mode) {

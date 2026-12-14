@@ -77,7 +77,7 @@ async function allowed(job,user,identity=false) {
     Object.assign(user,{...owner,role:user.role});
     tiers.assertBookSubmissionAllowed(user,{textLength:0,targetMinutes:job.target_minutes});
     const voice=await voices.resolve(job.voice_mode,job.selected_voice.voice_id,user,job.selected_voice.provider);
-    if(['file_path','gender','model_revision','preset'].some(k=>voice[k]!==job.selected_voice[k]) || voice.provider!==(job.selected_voice.provider||'edge'))throw problem(409,'Giọng mẫu đã đổi. Hãy tạo yêu cầu mới.');
+    if(['file_path','gender','model_revision','preset'].some(k=>voice[k]!==job.selected_voice[k]) || voice.provider!==job.selected_voice.provider)throw problem(409,'Giọng mẫu đã đổi. Hãy tạo yêu cầu mới.');
 }
 async function describe(job) {
     if(!job.draft?.sections || job.workflow_version!=='review-v1')return null;
@@ -149,7 +149,7 @@ async function render(row,job,user) {
             const sample={...part,text:speech.clipText(part.text,limit),pause_ms:words.length>limit?0:part.pause_ms};
             const id=content.hash(JSON.stringify(sample));
             const audio=await engine('part',{job_id:row._id,part_id:id,text:sample.text,mode:job.voice_mode,gender:voice.gender,style:draft.style,
-                reference_key:row.signature,...providers.settings(voice.provider||'edge',voice.preset,voice.model_revision),
+                reference_key:row.signature,...providers.settings(voice.provider,voice.preset,voice.model_revision),
                 reference_file:voice.file_path?path.basename(voice.file_path):undefined,
                 reference_audio_url:job.voice_mode==='clone'&&storage.isStorageKey(voice.file_path)?await storage.resolveUrl(voice.file_path):undefined,
                 rate_percent:sample.rate_percent,pitch_hz:sample.pitch_hz,pause_ms:sample.pause_ms,interactive:true});

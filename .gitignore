@@ -1,15 +1,15 @@
-# Environments
+# Secrets and machine-local state
 .env
-.env.local
-backend/.env.local
-frontend/.env.local
-backend/.env.migration.local
-backend/.env.keycloak.local
-backend/.env.books.local
-backend/.env.postgres.local
+.env.*
+*.env
+!.env.example
+!*.env.example
+.neon
+.local-backup/
+submission/
+backend/public/audio/samples/*
 backend/data/
 keycloak/backups/
-deploy/*.env
 .venv
 env/
 venv/

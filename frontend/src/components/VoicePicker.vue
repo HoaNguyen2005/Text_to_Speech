@@ -15,7 +15,6 @@ const props = defineProps({
   voices: { type: Array, default: () => [] },
   disabled: Boolean,
   loading: Boolean,
-  provider: { type: String, default: 'edge' },
   manage: Boolean,
   admin: Boolean,
   hideTrigger: Boolean,
@@ -47,7 +46,7 @@ const descriptionKey = voice => voice._id || voice.choice_id;
 const descriptionSource = voice => voice.description?.trim() || '';
 const originOf = voice => voice.origin || (!voice._id || voice.is_global ? 'system' : 'user');
 const tierLabels = { free: 'Free', gold: 'Gold', diamond: 'Diamond' };
-const tierOf = voice => (voice?.class === 'gold' || voice?.class === 'diamond') ? voice.class : 'free';
+const tierOf = voice => voice?.required_class || voice?.class || 'free';
 const nationOf = voice => getVoiceNation(voice?.nation);
 function translatedDescription(voice) {
   if (locale.value !== 'en') return '';
@@ -144,7 +143,7 @@ watch(opened, async open => {
     dialog.value?.close?.();
   }
 });
-watch(() => [props.provider, props.voices], () => {
+watch(() => props.voices, () => {
   const currentId = playing.value || preparing.value;
   if (!currentId) return;
   if (!props.voices.some(v => keyOf(v) === currentId)) stop();
@@ -174,7 +173,7 @@ async function play(voice) {
   preparing.value = voiceKey;
   abort = new AbortController();
   try {
-    const endpoint = voice._id ? `/api/voices/${voice._id}/preview` : `/api/voices/presets/${voice.provider || props.provider}/${voice.voice_id}/preview`;
+    const endpoint = voice._id ? `/api/voices/${voice._id}/preview` : `/api/voices/presets/${voice.provider || 'vieneu'}/${voice.voice_id}/preview`;
     const { data } = await api.get(endpoint, { responseType: 'blob', timeout: 20 * 60 * 1000, signal: abort.signal });
     if (current !== sequence) return;
     objectUrl = URL.createObjectURL(data);

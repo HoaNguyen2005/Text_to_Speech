@@ -1,15 +1,14 @@
-require('dotenv').config();
-const database = require('./app/db/postgres');
-const Voice = require('./app/models/voice.model');
-const User = require('./app/models/user.model');
+require('../app/config/env');
+const database = require('../app/db/postgres');
+const Voice = require('../app/models/voice.model');
+const User = require('../app/models/user.model');
 const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('crypto');
-const storage = require('./app/services/storage.service');
-const sampleDir = path.join(__dirname, 'public', 'audio', 'samples');
+const storage = require('../app/services/storage.service');
+const sampleDir = path.join(__dirname, '../public', 'audio', 'samples');
 
-// file_path = key lưu trữ (R2 nếu bật; Engine fallback đĩa local vẫn glob theo voice_id
-// nên chế độ dev không R2 cũng chạy được)
+// Optional seed for installations with their own male.wav and female.wav.
 const defaultVoices = [
     {
         voice_id: 'male',

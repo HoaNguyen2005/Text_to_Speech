@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node scripts/check_sidebar.mjs && node scripts/check_scene_motion.mjs && node scripts/check_particles.mjs && node scripts/check_floating_lines_loop.mjs && node scripts/check_studio.cjs",
     "build": "vite build",
     "build:keycloak-lines": "vite build --config vite.keycloak-lines.js",
     "preview": "vite preview"
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.8",
+    "playwright-core": "^1.65.1",
     "vite": "^8.1.5",
     "vite-plugin-vue-devtools": "^8.1.5"
   },

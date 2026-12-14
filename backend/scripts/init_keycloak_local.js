@@ -11,13 +11,6 @@ const files = [
         'KEYCLOAK_ADMIN_USERNAME=local-admin',
         `KEYCLOAK_ADMIN_PASSWORD=${crypto.randomBytes(32).toString('hex')}`
     ].join('\n') + '\n'],
-    [path.join(root, 'backend/.env.migration.local'), [
-        'KEYCLOAK_URL=http://localhost:8080',
-        'KEYCLOAK_REALM=tts-local',
-        'KEYCLOAK_MIGRATION_MONGODB_URI=mongodb://127.0.0.1:27018/tts_phase2_local',
-        'KEYCLOAK_RESET_EMAIL_CLIENT_ID=tts-frontend',
-        'KEYCLOAK_RESET_EMAIL_REDIRECT_URI=http://localhost:5173/'
-    ].join('\n') + '\n']
 ];
 for (const [filename, content] of files) {
     try {
@@ -28,3 +21,11 @@ for (const [filename, content] of files) {
         console.log(`Kept existing ${path.relative(root, filename)}.`);
     }
 }
+
+require('./lib/local-env').updateLocal({
+    KEYCLOAK_URL: 'http://localhost:8080',
+    KEYCLOAK_REALM: 'tts-local',
+    KEYCLOAK_MIGRATION_MONGODB_URI: 'mongodb://127.0.0.1:27018/tts_phase2_local',
+    KEYCLOAK_RESET_EMAIL_CLIENT_ID: 'tts-frontend',
+    KEYCLOAK_RESET_EMAIL_REDIRECT_URI: 'http://localhost:5173/',
+});

@@ -79,6 +79,19 @@ erDiagram
         text error
     }
 
+    main_book_previews {
+        text _id PK
+        text user_id FK
+        text job_id FK
+        text signature
+        text status
+        text owner
+        timestamptz lease_until
+        timestamptz expires_at
+        jsonb result
+        text error
+    }
+
     data_migrations {
         text id PK
         text source_digest
@@ -142,6 +155,19 @@ erDiagram
         timestamptz applied_at
     }
 
+    tts_providers {
+        text _id PK
+        text provider_id UK
+        text name
+        text description
+        text engine_label
+        text model_revision
+        boolean is_active
+        integer sort_order
+        timestamptz createdAt
+        timestamptz updatedAt
+    }
+
     users {
         text _id PK
         text email UK
@@ -174,9 +200,17 @@ erDiagram
         timestamptz updatedAt
         text class
         text description
+        text nation
     }
 
     worker_leases {
+        text _id PK
+        text owner
+        timestamptz until
+        jsonb legacy_data
+    }
+
+    main_worker_leases {
         text _id PK
         text owner
         timestamptz until
@@ -190,7 +224,9 @@ erDiagram
     book_job_requests ||--|| book_job_runtime : "job_id"
     book_job_requests ||--|| book_job_sources : "job_id"
     users ||--o{ book_previews : "user_id"
+    users ||--o{ main_book_previews : "user_id"
     book_job_requests ||--o{ book_previews : "job_id"
+    book_job_requests ||--o{ main_book_previews : "job_id"
     book_job_requests |o--o| generated_lectures : "book_job_id"
     users |o--o{ generated_lectures : "user_id"
     users ||--o{ payment_orders : "user_id"

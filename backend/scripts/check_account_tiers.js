@@ -14,11 +14,20 @@ async function main(){
         tiers.assertBookSubmissionAllowed(user,{textLength:tiers.limits(user).bookChars,targetMinutes:tiers.limits(user).bookMinutes});
         assert.throws(()=>tiers.assertBookSubmissionAllowed(user,{textLength:1,targetMinutes:tiers.limits(user).bookMinutes+1}),{code:'TIER_LIMIT'});
     }
+    const access = require('../app/services/voice_access');
+    const sample = { user_id: free._id, class: 'free', is_global: false };
+    for (const account of [free, gold, diamond]) {
+        const view = access.present(sample, account);
+        assert.equal(view.required_class, 'gold');
+        assert.equal(view.usable, account !== free);
+    }
     assert.equal(tiers.canUseVoice(free,{class:'free'},'vieneu','clone'),false);
     assert.equal(tiers.canUseVoice(free,{class:'free',is_global:true},'vieneu','clone'),true);
+    for (const account of [gold, diamond]) assert.equal(tiers.canUseVoice(account,{class:'free'}),true);
+    assert.equal(tiers.canUseVoice(free,{class:'gold',is_global:true}),false);
     assert.equal(tiers.canUseVoice(gold,{class:'gold'},'vieneu','clone'),true);
-    assert.equal(tiers.canUseVoice(gold,{class:'diamond'},'edge','clone'),false);
-    assert.equal(tiers.canUseVoice(diamond,{class:'unknown'},'edge','clone'),false);
+    assert.equal(tiers.canUseVoice(gold,{class:'diamond'},'vieneu','clone'),false);
+    assert.equal(tiers.canUseVoice(diamond,{class:'unknown'},'vieneu','clone'),false);
     assert.throws(()=>tiers.assertBookReviseAllowed(free,{revision_requests:2}),{code:'TIER_LIMIT'});
     assert.throws(()=>tiers.assertBookReviseAllowed(gold,{revision_requests:8}),{code:'TIER_LIMIT'});
     tiers.assertBookReviseAllowed(diamond,{revision_requests:100});

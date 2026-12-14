@@ -360,7 +360,7 @@ module.exports = async function editorial(job, context) {
         const url = job.voice_mode === 'clone' && storage.isStorageKey(voice.file_path) ? await storage.resolveUrl(voice.file_path) : undefined;
         return { job_id: String(job._id), part_id: id, text: part.text,
             mode: job.voice_mode, gender: voice.gender, style: draft.style, reference_key: checkpoint.referenceKey,
-            ...require('../app/services/tts_provider.service').settings(voice.provider || 'edge',voice.preset,voice.model_revision),
+            ...require('../app/services/tts_provider.service').settings(voice.provider,voice.preset,voice.model_revision),
             reference_audio_url: url, reference_file: voice.file_path ? path.basename(voice.file_path) : undefined,
             rate_percent: part.rate_percent, pitch_hz: part.pitch_hz, pause_ms: part.pause_ms };
     }
@@ -416,10 +416,6 @@ module.exports = async function editorial(job, context) {
     const estimated = content.estimate(draft);
     if (estimated >= config.maxAudioSeconds) throw new Error('Kịch bản dự kiến đạt 1 giờ. Hãy quay lại bản tóm tắt và rút gọn trước khi tạo âm thanh.');
     task.parts ||= [];
-    const prefetch = await require('../app/services/edge_prefetch.service')({
-        jobId: job._id, provider: checkpoint.voice.provider || 'edge', parts, payload: partPayload, guard, timed,
-        skip: i => task.parts[i]?.part_id === partId(parts[i]),
-    });
     const pendingUploads = new Set();
     try {
         for (let i = 0; i < parts.length; i++) {
@@ -429,8 +425,6 @@ module.exports = async function editorial(job, context) {
             let saved = task.parts[i];
             if (saved?.part_id !== id || (!await exists(expected) && !await materialize(job._id, expected).then(() => true).catch(() => false) && !await restore(saved.storage_key, expected))) saved = null;
             if (!saved) {
-                await prefetch.ready(i);
-                prefetch.advance(i + 1);
                 const audio = await makePart(parts[i]);
                 const storageKey = `generated/book-${job._id}-${id}.wav`;
                 saved = { part_id: id, duration_seconds: audio.duration_seconds, speech_duration_seconds: audio.speech_duration_seconds, storage_key: null };
@@ -443,14 +437,12 @@ module.exports = async function editorial(job, context) {
                     pendingUploads.add(uploadTask);
                 }
             }
-            prefetch.advance(i + 1);
             await save('audio', 55 + (i + 1) / parts.length * 38);
             if (task.parts.slice(0, i + 1).reduce((sum, part) => sum + part.duration_seconds, 0) >= config.maxAudioSeconds) throw new Error('Thời lượng âm thanh đã đạt 1 giờ. Hãy quay lại bản tóm tắt và rút gọn.');
         }
         if (pendingUploads.size) await Promise.all(pendingUploads);
     } finally {
         await Promise.allSettled(pendingUploads);
-        await prefetch.close();
     }
     task.parts = task.parts.slice(0, parts.length);
     await save('merge', 94);
@@ -470,7 +462,7 @@ module.exports = async function editorial(job, context) {
     await History.updateOne({ book_job_id: job._id }, { $setOnInsert: { book_job_id: job._id, user_id: job.user_id, title: job.title,
         text: summary, teacher_id: checkpoint.voice.voice_id, style_id: draft.style, audio_url: audioUrl,
         target_minutes: job.target_minutes, duration_seconds: merged.duration_seconds, voice_mode: job.voice_mode, book_metadata: metadata, ai_assisted: true,
-        speech_config: { ...(draft.speech || {}), provider:checkpoint.voice.provider || 'edge', model_revision:checkpoint.voice.model_revision,
+        speech_config: { ...(draft.speech || {}), provider:checkpoint.voice.provider, model_revision:checkpoint.voice.model_revision,
             voice_name:checkpoint.voice.name, voice_class:checkpoint.voice.class, voice_origin:checkpoint.voice.origin,
             verification_method:userApproved?'user':'ai',user_approval:draft.user_approval||null,
             deliveries: draft.sections.map(section => section.delivery) },
@@ -478,7 +470,7 @@ module.exports = async function editorial(job, context) {
     const result = await Job.updateOne({ _id: job._id, status: 'processing', lease_owner: workerId,
         cancel_requested: false, lease_until: { $gt: new Date() } }, { $set: { status: 'completed', checkpoint, draft,
         result: { audio_url: audioUrl, subtitle_url: subtitleUrl, subtitle_timing:'estimated-within-measured-segments', summary, duration_seconds: merged.duration_seconds, target_minutes: job.target_minutes,
-            genre: draft.genre, voice: checkpoint.voice.name, tts_provider:checkpoint.voice.provider || 'edge', style: draft.style, reason: draft.reason, warning,
+            genre: draft.genre, voice: checkpoint.voice.name, tts_provider:checkpoint.voice.provider, style: draft.style, reason: draft.reason, warning,
             verification_method:userApproved?'user':'ai',
             book_metadata: metadata, ai_assisted: true, ai_notice: AI_SUMMARY_NOTICE, processing_times: checkpoint.timings },
         progress: { phase: 'completed', percent: 100, message: 'Đã tạo và lưu sách nói vào lịch sử.' }, error: '',

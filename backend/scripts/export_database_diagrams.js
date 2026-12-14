@@ -47,7 +47,8 @@ async function main(schema='public') {
         const requiredPart=['book_job_sources','book_job_drafts','book_job_runtime'].includes(con.table_name);
         mermaid+='\n    '+con.foreign_table+' '+(optional?'|o':'||')+'--'+(unique?(requiredPart?'||':'o|'):'o{')+' '+con.table_name+' : "'+con.cols.join('_')+'"';
     }
-    const root=path.resolve(__dirname,'../..');
+    const root=path.resolve(__dirname,'../../docs/database');
+    fs.mkdirSync(root,{recursive:true});
     assert.equal((dbml.match(/^Table /gm)||[]).length,names.length);
     assert.equal((dbml.match(/^Ref:/gm)||[]).length,constraints.filter(c=>c.contype==='f').length);
     fs.writeFileSync(path.join(root,'DATABASE.dbml'),dbml+'\n');

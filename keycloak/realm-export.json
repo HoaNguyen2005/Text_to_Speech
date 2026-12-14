@@ -5,7 +5,10 @@
   "displayNameHtml": "Text2Speech",
   "loginTheme": "text2speech",
   "internationalizationEnabled": true,
-  "supportedLocales": ["vi", "en"],
+  "supportedLocales": [
+    "vi",
+    "en"
+  ],
   "defaultLocale": "vi",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
@@ -14,11 +17,19 @@
   "rememberMe": true,
   "roles": {
     "realm": [
-      { "name": "user", "description": "Người dùng ứng dụng" },
-      { "name": "admin", "description": "Quản trị viên ứng dụng" }
+      {
+        "name": "user",
+        "description": "Người dùng ứng dụng"
+      },
+      {
+        "name": "admin",
+        "description": "Quản trị viên ứng dụng"
+      }
     ]
   },
-  "defaultRole": { "name": "user" },
+  "defaultRole": {
+    "name": "user"
+  },
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",
@@ -108,34 +119,10 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
-      "fullScopeAllowed": false,
-      "secret": "tts-admin-service-secret-2026"
+      "fullScopeAllowed": false
     }
   ],
   "users": [
-    {
-      "username": "admin",
-      "email": "admin@tts.local",
-      "firstName": "Quản trị viên",
-      "enabled": true,
-      "emailVerified": true,
-      "credentials": [
-        {
-          "type": "password",
-          "value": "Admin@123456",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "admin",
-        "user"
-      ],
-      "attributes": {
-        "gender": [
-          "other"
-        ]
-      }
-    },
     {
       "username": "service-account-tts-admin-service",
       "enabled": true,

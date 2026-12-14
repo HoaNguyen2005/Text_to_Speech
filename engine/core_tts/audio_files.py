@@ -39,7 +39,7 @@ def normalize(source, destination):
 
 
 def normalize_reference(source, destination):
-    """Condition reference voice samples to reduce rumble/noise and stabilize loudness for OpenVoice."""
+    """Condition reference voice samples to reduce rumble/noise and stabilize loudness for VieNeu-TTS."""
     try:
         run_ffmpeg([
             '-i', str(source),

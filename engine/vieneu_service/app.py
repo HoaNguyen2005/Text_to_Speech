@@ -1,4 +1,4 @@
-"""Private VieNeu worker. Kept separate from OpenVoice's Python dependencies."""
+"""Private VieNeu-TTS worker for CPU and CUDA."""
 import hmac
 import os
 import re
@@ -54,7 +54,12 @@ class Synthesis(BaseModel):
 def health():
     if model is None or not SECRET:
         raise HTTPException(503, 'VieNeu đang nạp model.')
-    return {'status': 'ok', 'model_revision': IDENTITY, 'device': os.getenv('VIENEU_DEVICE', 'cpu')}
+    device = os.getenv('VIENEU_DEVICE', 'cpu')
+    gpu_name = None
+    if device == 'cuda':
+        import torch
+        gpu_name = torch.cuda.get_device_name(0)
+    return {'status': 'ok', 'model_revision': IDENTITY, 'device': device, 'gpu_name': gpu_name}
 
 
 @app.post('/synthesize')

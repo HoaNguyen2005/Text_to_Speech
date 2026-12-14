@@ -2,6 +2,8 @@ const GeneratedLecture = require('../models/generated_lecture.model');
 const BookJob = require('../models/book_job.model');
 const Voice = require('../models/voice.model');
 const { standardVoices } = require('../config/book');
+// Historical recordings may predate voice snapshots. Never offer retired IDs for synthesis.
+const historicalNames = new Map([['standard-female', 'Hoài My'], ['standard-male', 'Nam Minh']]);
 const access = require('../services/voice_access');
 const storage = require('../services/storage.service');
 const {isValidId}=require('../db/postgres');
@@ -103,7 +105,8 @@ exports.getHistory = async (req, res) => {
             const sample = mode !== 'standard' ? samples.get(obj.teacher_id) : null;
             const preset = mode !== 'clone' ? standardVoices.find(voice => voice.voice_id === obj.teacher_id) : null;
             const sampleOrigin = sample?.is_global ? 'system' : 'user';
-            const voice = savedVoice || (config?.voice_origin && config.voice_origin !== sampleOrigin ? null : sample) || preset;
+            const voice = savedVoice || (config?.voice_origin && config.voice_origin !== sampleOrigin ? null : sample) || preset
+                || (mode === 'standard' && { name: historicalNames.get(obj.teacher_id) });
             if (voice?.name) {
                 obj.voice_name = voice.name;
                 obj.voice_class = voice.class || 'free';
