@@ -24,7 +24,7 @@ docker build -t text2speech-keycloak:26.8.0 ./keycloak
 | `KC_DB_SCHEMA` | `keycloak` |
 | `KC_DB_POOL_MAX_SIZE` | `5` cho môi trường triển khai ban đầu |
 
-4. Mở endpoint discovery và kiểm tra `issuer` là `<URL HTTPS>/realms/tts-local`. Kiểm tra đăng nhập và tài khoản quản trị với realm đã phục hồi. Nếu dùng xác minh email hoặc đặt lại mật khẩu online, cấu hình SMTP có thể truy cập từ Render.
+4. Mở endpoint discovery và kiểm tra `issuer` là `<URL HTTPS>/realms/tts-local`. Kiểm tra đăng nhập và tài khoản quản trị với realm đã phục hồi. Image production gửi email qua Google Apps Script. Cấu hình `TTS_APPS_SCRIPT_URL` và `TTS_APPS_SCRIPT_SECRET` trong môi trường riêng của Keycloak. Xem [mã dịch vụ gửi thư](apps-script/). Khi quên mật khẩu, người dùng mở liên kết đặt lại mật khẩu trong email. Khi đăng ký hoặc đổi mật khẩu trong hồ sơ, người dùng nhập mã PIN từ email.
 5. Đặt `KEYCLOAK_URL` và `KEYCLOAK_INTERNAL_URL` trên Backend Render theo URL HTTPS đã xác minh. Đặt `VITE_KEYCLOAK_URL` trên Cloudflare Pages rồi build lại frontend. Thử đăng nhập, mở lịch sử của tài khoản cũ và kiểm tra quyền admin trước khi dừng Keycloak local.
 
 ## Trạng thái

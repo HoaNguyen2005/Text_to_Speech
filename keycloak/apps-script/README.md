@@ -13,4 +13,4 @@ Keycloak dựng nội dung thư theo ngôn ngữ người dùng và gửi qua HT
 
 - Chạy `node keycloak/apps-script/check.js` để kiểm tra mã xác thực yêu cầu và nội dung gửi.
 - Trên web online, gửi một yêu cầu quên mật khẩu đến hộp thư thử đã thống nhất. Trong log Keycloak, `Text2Speech Gmail transport accepted an email.` xác nhận MailApp đã nhận lệnh gửi. Kiểm tra hộp thư để xác nhận đã nhận link. Link đặt lại mật khẩu do Keycloak phát hành.
-- Nếu cần quay lại SMTP, gỡ cả hai biến môi trường cấu hình Apps Script rồi triển khai lại Keycloak. Khi thiếu một trong hai biến, trình gửi báo lỗi cấu hình. Docker local mặc định tiếp tục gửi qua Mailpit.
+- Giữ cả `TTS_APPS_SCRIPT_URL` và `TTS_APPS_SCRIPT_SECRET` trên Render. Khi chỉ có một trong hai biến, trình gửi báo lỗi cấu hình. Docker local mặc định dùng Mailpit để nhận thư thử.
