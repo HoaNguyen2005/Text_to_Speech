@@ -63,13 +63,15 @@ Hai file cấu hình thật đều được Git bỏ qua:
 
 Role `admin` của ứng dụng thuộc realm `tts-local`, không cấp quyền đăng nhập quản trị realm `master`. Để gửi lại link đặt mật khẩu cho tài khoản active còn thiếu mật khẩu trên local, chạy `node backend/scripts/prepare_keycloak_account_links.js --execute`.
 
-### Mã PIN qua email trên Docker
+### Xác thực qua email trên Docker
 
-Keycloak local dùng `Dockerfile.local` để nạp module mã PIN vào realm `tts-local`. Email thử xuất hiện trong [Mailpit](http://localhost:8025). Mã có 6 số, dùng một lần, hết hạn sau 5 phút. Mỗi luồng đợi 60 giây trước khi gửi lại và giới hạn 5 lần nhập mã trong 5 phút cho một tài khoản.
+Keycloak local dùng `Dockerfile.local` để nạp module xác thực email vào realm `tts-local`. Email thử xuất hiện trong [Mailpit](http://localhost:8025).
 
-- **Đăng ký**. Người dùng xác minh email bằng PIN trước khi được đăng nhập. Thoát khỏi trang vẫn cần xác minh ở lần đăng nhập tiếp theo.
-- **Quên mật khẩu**. Nhập PIN để mở form đặt mật khẩu mới, sau đó đăng nhập lại. Form nhập mã vẫn xuất hiện khi địa chỉ đã điền chưa có tài khoản.
-- **Đổi mật khẩu**. Mở **Thông tin cá nhân → Đổi mật khẩu**. Keycloak yêu cầu xác thực gần nhất trước khi gửi PIN tới email của tài khoản.
+- Khi **đăng ký**, người dùng nhập mã PIN để xác minh email. Nếu đóng trang trước khi xác minh, người dùng vẫn phải hoàn tất bước này ở lần đăng nhập tiếp theo.
+- Khi chọn **Quên mật khẩu**, người dùng nhập email trên trang đăng nhập. Keycloak hiển thị thông báo chung để giữ kín thông tin tài khoản. Nếu tài khoản đủ điều kiện, Keycloak gửi **liên kết đặt lại mật khẩu** qua email. Người dùng mở liên kết, đặt mật khẩu mới rồi đăng nhập lại. Luồng này không yêu cầu mã PIN.
+- Khi chọn **Thông tin cá nhân → Đổi mật khẩu**, người dùng xác thực lại, sau đó nhập mã PIN gửi tới email hiện tại để tiếp tục đặt mật khẩu mới.
+
+Mã PIN gồm 6 chữ số, dùng một lần, có hiệu lực trong 5 phút và cho phép tối đa 5 lần nhập. Đợi 60 giây trước khi yêu cầu gửi lại mã. Nếu chưa thấy email trên web online, hãy kiểm tra thư mục **Thư rác (Spam)**.
 
 Chạy các lệnh sau khi Keycloak và Mailpit local đã sẵn sàng. Mỗi script tự tạo và xóa tài khoản thử.
 
@@ -77,14 +79,14 @@ Chạy các lệnh sau khi Keycloak và Mailpit local đã sẵn sàng. Mỗi sc
 # Kiểm tra đường gửi thư SMTP của Keycloak
 node backend/scripts/check_keycloak_mailpit.js
 
-# Kiểm tra ba luồng PIN qua biểu mẫu của Keycloak và hộp thư Mailpit
+# Kiểm tra PIN khi đăng ký và đổi mật khẩu, cùng liên kết khi quên mật khẩu
 node backend/scripts/check_keycloak_email_pin.js
 
 # Kiểm tra thêm giới hạn gửi lại và nhập mã
 node backend/scripts/check_keycloak_email_pin.js --cooldown
 ```
 
-Khi đưa lên online, cần đóng gói module vào image Render, cấu hình Brevo làm SMTP của realm và gửi thử tới hộp thư thật trước khi bật `TTS_EMAIL_PIN_ENABLED`. Module dùng API nội bộ Keycloak 26.8.0, nên chạy lại kiểm thử khi đổi phiên bản Keycloak.
+Trên Render, image production tích hợp module PIN và gửi thư qua Google Apps Script + Gmail. Xem [cách cấu hình và kiểm tra gửi thư online](apps-script/README.md). Module dùng API nội bộ Keycloak 26.8.0, nên chạy lại kiểm thử khi đổi phiên bản Keycloak.
 
 ## Giao diện xác thực (Theme Text2Speech)
 

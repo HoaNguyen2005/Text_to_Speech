@@ -113,6 +113,7 @@ function expectRedirect(page) {
 
 function expectPinForm(page) {
     assert.match(page.html, /id="tts-email-pin-form"/);
+    assert.match(page.html, vi ? /Thư rác \(Spam\)/ : /spam or junk folder/);
     assert.doesNotMatch(page.html, /id="kc-passwd-update-form"/);
 }
 
