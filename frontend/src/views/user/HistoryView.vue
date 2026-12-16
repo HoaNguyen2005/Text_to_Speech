@@ -15,7 +15,7 @@ import { confirmAction, useFeedback, notify } from '@/composables/useNotificatio
 const router = useRouter();
 const history = ref([]);
 const search = ref('');
-const filteredHistory = computed(() => history.value.filter(item => [item.title, item.book_metadata?.title, item.book_metadata?.author, item.book_metadata?.source, item.text, item.voice_name, item.teacher_id, styleNames[item.style_id] || item.style_id, translate(styleNames[item.style_id] || item.style_id)].join(' ').toLocaleLowerCase('vi-VN').includes(search.value.trim().toLocaleLowerCase('vi-VN'))));
+const filteredHistory = computed(() => history.value.filter(item => [item.title, item.book_metadata?.title, item.book_metadata?.author, item.book_metadata?.source, item.text, item.voice_name, item.voice_id, styleNames[item.style_id] || item.style_id, translate(styleNames[item.style_id] || item.style_id)].join(' ').toLocaleLowerCase('vi-VN').includes(search.value.trim().toLocaleLowerCase('vi-VN'))));
 const loading = ref(true);
 const deletingId = ref('');
 const errorMessage = useFeedback('error', { action: { label: 'Thử lại', run: () => fetchHistory() } });
@@ -114,11 +114,11 @@ onMounted(fetchHistory);
         <div class="history-topline"><div class="history-title"><UiIcon name="wave" /><h2>{{ item.title || $t("Bản âm thanh {0}", [String(index + 1).padStart(2, '0')]) }}</h2></div><span class="history-date"><UiIcon name="clock" />{{ formatDate(item.createdAt) }}</span></div>
         <div class="result-meta">
           <span v-if="voiceTier(item)" class="voice-name-frame" :class="`is-${voiceTier(item)}`">
-            <span class="inline-voice-orb" :class="`is-${voiceTier(item)}`"><VoiceOrbAvatar :seed="item.teacher_id || item.voice_name" /></span>
+            <span class="inline-voice-orb" :class="`is-${voiceTier(item)}`"><VoiceOrbAvatar :seed="item.voice_id || item.voice_name" /></span>
             <strong :class="`tier-text-${voiceTier(item)}`">{{ item.voice_name }}</strong>
           </span>
           <span v-else class="pill purple">
-            <span v-if="item.voice_name" class="inline-voice-orb"><VoiceOrbAvatar :seed="item.teacher_id || item.voice_name" /></span>
+            <span v-if="item.voice_name" class="inline-voice-orb"><VoiceOrbAvatar :seed="item.voice_id || item.voice_name" /></span>
             <UiIcon v-else name="mic" />{{ item.voice_name || $t('Giọng không còn thông tin') }}
           </span>
           <span class="pill">{{ $t(styleNames[item.style_id] || item.style_id) }}</span>

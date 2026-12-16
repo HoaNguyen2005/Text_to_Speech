@@ -1,7 +1,7 @@
 const bookQueue = require('../db/book_queue');
 const db = require('../db/postgres');
 const { problem } = require('./keycloak.service');
-const VOICE_RANK = { free: 0, gold: 1, diamond: 2 };
+const TIER_RANK = { free: 0, gold: 1, diamond: 2 };
 const TIERS = {
     free: { maxVoices:2, lectureChars:5000, lecturesPerDay:5, bookMinutes:15, bookChars:150000, booksPerDay:2, maxActiveBookJobs:1, maxRevisions:2, previewsPerDay:20, cloneProviders:[] },
     gold: { maxVoices:10, lectureChars:12000, lecturesPerDay:20, bookMinutes:30, bookChars:500000, booksPerDay:6, maxActiveBookJobs:2, maxRevisions:8, previewsPerDay:60, cloneProviders:['vieneu'] },
@@ -9,7 +9,7 @@ const TIERS = {
 };
 function effectiveClass(user, now = new Date()) {
     if (user?.role === 'admin') return 'diamond';
-    if (!Object.hasOwn(VOICE_RANK,user?.account_class)) return 'free';
+    if (!Object.hasOwn(TIER_RANK,user?.account_class)) return 'free';
     return user.subscription_expires_at && new Date(user.subscription_expires_at) <= now ? 'free' : user.account_class;
 }
 function limits(user) {
@@ -30,7 +30,7 @@ async function currentUser(user, lock = false) {
 }
 function deny(message) { throw problem(403,message,'TIER_LIMIT'); }
 function canUseVoice(user,voice,provider='vieneu',mode='clone') {
-    return provider === 'vieneu' && VOICE_RANK[effectiveClass(user)] >= (VOICE_RANK[voice?.class || 'free'] ?? Infinity)
+    return provider === 'vieneu' && TIER_RANK[effectiveClass(user)] >= (TIER_RANK[voice?.class || 'free'] ?? Infinity)
         && (mode !== 'clone' || voice?.is_global || voice?.origin==='system' || limits(user).cloneProviders.includes(provider));
 }
 function assertVoiceAccessAllowed(user,voice,provider,mode) {
@@ -88,7 +88,7 @@ async function describeForUser(user) {
         subscription_cycle:user.subscription_cycle||null,is_admin_unlimited:user.role==='admin',limits:limits(user),usage:await getUsageToday(user._id),catalog:TIERS};
 }
 async function setAccountClass(id,body) {
-    if (!db.isValidId(id) || !Object.hasOwn(VOICE_RANK,body?.account_class) || !Object.hasOwn(body,'duration_days')
+    if (!db.isValidId(id) || !Object.hasOwn(TIER_RANK,body?.account_class) || !Object.hasOwn(body,'duration_days')
         || (body.duration_days != null && (!Number.isInteger(body.duration_days) || body.duration_days<1 || body.duration_days>3650))) {
         throw problem(400,'Hạng tài khoản hoặc thời hạn không hợp lệ.','INVALID_INPUT');
     }
@@ -98,5 +98,5 @@ async function setAccountClass(id,body) {
     if (!user) throw problem(404,'Không tìm thấy tài khoản.','USER_NOT_FOUND');
     return user;
 }
-module.exports={TIERS,VOICE_RANK,effectiveClass,limits,resolveEffectiveUser,currentUser,canUseVoice,assertVoiceAccessAllowed,assertLectureAllowed,
+module.exports={TIERS,TIER_RANK,effectiveClass,limits,resolveEffectiveUser,currentUser,canUseVoice,assertVoiceAccessAllowed,assertLectureAllowed,
     assertBookSubmissionAllowed,assertBookReviseAllowed,getUsageToday,assertQueueAllowed,withUserLock,consume,assertVoiceUploadAllowed,describeForUser,setAccountClass};

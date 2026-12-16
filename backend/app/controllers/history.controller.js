@@ -83,39 +83,39 @@ exports.getHistory = async (req, res) => {
         const items = await GeneratedLecture.find({ user_id: req.user._id })
             .sort({ createdAt: -1 })
             .limit(100)
-            .select('text teacher_id style_id audio_url subtitle_url subtitle_timing speech_config createdAt title book_job_id target_minutes duration_seconds voice_mode book_metadata ai_assisted');
+            .select('text voice_id style_id audio_url subtitle_url subtitle_timing speech_config createdAt title book_job_id target_minutes duration_seconds voice_mode book_metadata ai_assisted');
 
         const modeOf = item => item.voice_mode || item.speech_config?.voice_mode;
         const ids = [...new Set(items
-            .filter(item => item.teacher_id && !item.speech_config?.voice_name && modeOf(item) !== 'standard')
-            .map(item => item.teacher_id))];
+            .filter(item => item.voice_id && !item.speech_config?.voice_name && modeOf(item) !== 'standard')
+            .map(item => item.voice_id))];
         const voices = ids.length
             ? await Voice.find({ voice_id: { $in: ids }, ...access.filter(req.user) })
                 .select('voice_id name class is_global').lean()
             : [];
-        const samples = new Map(voices.map(voice => [voice.voice_id, voice]));
+        const userVoicesById = new Map(voices.map(voice => [voice.voice_id, voice]));
 
         // DB lưu key R2 (generated/xxx.wav) → sinh URL presigned mới mỗi lần đọc,
         // tránh link hết hạn. Giá trị URL http cũ (dữ liệu chưa migrate) giữ nguyên.
         const resolved = await Promise.all(items.map(async (item) => {
-            const obj = item.toObject();
-            const config = obj.speech_config;
-            const mode = modeOf(obj);
+            const entry = item.toObject();
+            const config = entry.speech_config;
+            const mode = modeOf(entry);
             const savedVoice = config?.voice_name ? { name: config.voice_name, class: config.voice_class } : null;
-            const sample = mode !== 'standard' ? samples.get(obj.teacher_id) : null;
-            const preset = mode !== 'clone' ? standardVoices.find(voice => voice.voice_id === obj.teacher_id) : null;
-            const sampleOrigin = sample?.is_global ? 'system' : 'user';
-            const voice = savedVoice || (config?.voice_origin && config.voice_origin !== sampleOrigin ? null : sample) || preset
-                || (mode === 'standard' && { name: historicalNames.get(obj.teacher_id) });
+            const userVoice = mode !== 'standard' ? userVoicesById.get(entry.voice_id) : null;
+            const preset = mode !== 'clone' ? standardVoices.find(voice => voice.voice_id === entry.voice_id) : null;
+            const userVoiceOrigin = userVoice?.is_global ? 'system' : 'user';
+            const voice = savedVoice || (config?.voice_origin && config.voice_origin !== userVoiceOrigin ? null : userVoice) || preset
+                || (mode === 'standard' && { name: historicalNames.get(entry.voice_id) });
             if (voice?.name) {
-                obj.voice_name = voice.name;
-                obj.voice_class = voice.class || 'free';
+                entry.voice_name = voice.name;
+                entry.voice_class = voice.class || 'free';
             }
-            if (storage.isStorageKey(obj.audio_url)) {
-                obj.audio_url = await storage.resolveUrl(obj.audio_url);
+            if (storage.isStorageKey(entry.audio_url)) {
+                entry.audio_url = await storage.resolveUrl(entry.audio_url);
             }
-            if (obj.subtitle_url) obj.subtitle_url = await storage.resolveUrl(obj.subtitle_url);
-            return obj;
+            if (entry.subtitle_url) entry.subtitle_url = await storage.resolveUrl(entry.subtitle_url);
+            return entry;
         }));
 
         res.json(resolved);

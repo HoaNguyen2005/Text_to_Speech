@@ -22,10 +22,10 @@ from runtime_paths import BACKEND_ROOT, BOOK_ARTIFACT_ROOT, SAMPLES
 
 ENGINE_LOCK = ModelLock()
 ROOT = BOOK_ARTIFACT_ROOT
-secret_file = BACKEND_ROOT / '.env'
+backend_env_file = BACKEND_ROOT / '.env'
 SECRET = os.getenv('BOOK_ENGINE_SECRET', '')
-if not SECRET and secret_file.is_file():
-    match = re.search(r'^BOOK_ENGINE_SECRET=([a-f0-9]{64})$', secret_file.read_text(encoding='utf-8'), re.MULTILINE)
+if not SECRET and backend_env_file.is_file():
+    match = re.search(r'^BOOK_ENGINE_SECRET=([a-f0-9]{64})$', backend_env_file.read_text(encoding='utf-8'), re.MULTILINE)
     SECRET = match.group(1) if match else ''
 
 
@@ -91,7 +91,7 @@ def artifact_file(job_id: str, filename: str) -> Path:
     return target
 
 
-def reference(request, directory):
+def prepare_reference_audio(request, directory):
     key = hashlib.sha256(request.reference_key.encode()).hexdigest()
     file = directory / f'ref_{key}.wav'
     if file.is_file():
@@ -213,8 +213,8 @@ def register_book_routes(app):
                         silence.setframerate(24000)
                         silence.writeframes(b'\x00\x00' * round(24000 * request.pause_ms / 1000))
                 else:
-                    sample = reference(request, directory) if request.mode == 'clone' else None
-                    synthesize(request, sample, temporary, SECRET)
+                    reference_audio = prepare_reference_audio(request, directory) if request.mode == 'clone' else None
+                    synthesize(request, reference_audio, temporary, SECRET)
                 speech_seconds = duration(temporary) if request.text.strip() else 0
                 if request.pause_ms and request.text.strip():
                     append_silence(temporary, padded, request.pause_ms)

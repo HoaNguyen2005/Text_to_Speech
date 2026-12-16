@@ -418,7 +418,7 @@ async function processJob(job, aiProgress) {
     const warning = Math.abs(seconds - job.target_minutes * 60) > job.target_minutes * 60 * 0.15
         ? 'Thời lượng thực tế lệch hơn 15% so với mốc đã chọn do nhịp đọc và ngắt nghỉ. Nội dung được giữ trung thực với sách.' : '';
     await History.updateOne({ book_job_id: job._id }, { $setOnInsert: { book_job_id: job._id, user_id: job.user_id, title: job.title,
-        text: summary, teacher_id: checkpoint.voice.voice_id, style_id: checkpoint.plan.style, audio_url: audioKey,
+        text: summary, voice_id: checkpoint.voice.voice_id, style_id: checkpoint.plan.style, audio_url: audioKey,
         target_minutes: job.target_minutes, duration_seconds: seconds, voice_mode: job.voice_mode,
         book_metadata: metadata, ai_assisted: true } }, { upsert: true });
     const completed = await Job.updateOne({ _id: job._id, lease_owner: workerId, status: 'processing', cancel_requested: false, lease_until: { $gt: new Date() } }, { $set: {

@@ -124,7 +124,7 @@ Table generated_lectures {
   "duration_seconds" float8
   "voice_mode" text
   "text" text [not null]
-  "teacher_id" text [not null]
+  "voice_id" text [not null]
   "style_id" text [not null]
   "audio_url" text [not null]
   "createdAt" timestamptz [not null]

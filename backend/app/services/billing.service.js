@@ -34,7 +34,7 @@ async function expire(userId) {
 }
 function assertPurchaseAllowed(user,plan) {
     const active=tiers.effectiveClass({...user,role:'user'});
-    if(tiers.VOICE_RANK[active]>tiers.VOICE_RANK[plan]) throw problem(409,'Không thể mua gói thấp hơn khi gói hiện tại còn hiệu lực.','PLAN_DOWNGRADE');
+    if(tiers.TIER_RANK[active]>tiers.TIER_RANK[plan]) throw problem(409,'Không thể mua gói thấp hơn khi gói hiện tại còn hiệu lực.','PLAN_DOWNGRADE');
     if(active!=='free' && !user.subscription_expires_at) throw problem(409,'Tài khoản đã được cấp gói vĩnh viễn. Hãy liên hệ quản trị viên.','PERMANENT_PLAN');
 }
 async function createOrder(user,input) {
@@ -100,7 +100,7 @@ function transferFromPayload(payload,source='webhook') {
 }
 function subscriptionForPayment(user,order,now=new Date()) {
     const current=tiers.effectiveClass({...user,role:'user'},now);
-    if(tiers.VOICE_RANK[current]>tiers.VOICE_RANK[order.plan_class])return {review_reason:'higher_plan_active'};
+    if(tiers.TIER_RANK[current]>tiers.TIER_RANK[order.plan_class])return {review_reason:'higher_plan_active'};
     if(current!=='free' && !user.subscription_expires_at)return {review_reason:'permanent_plan'};
     const start=current===order.plan_class && new Date(user.subscription_expires_at)>now ? +new Date(user.subscription_expires_at):+now;
     return {account_class:order.plan_class,subscription_expires_at:new Date(start+order.duration_days*day),subscription_cycle:order.billing_cycle};

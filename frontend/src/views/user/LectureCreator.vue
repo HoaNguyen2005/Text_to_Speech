@@ -19,7 +19,7 @@ import { confirmAction, useFeedback, notify } from '@/composables/useNotificatio
 const text = ref('');
 const sourceName = ref('');
 const wordCount = computed(() => text.value.trim() ? text.value.trim().split(/\s+/).length : 0);
-const teacherId = ref('');
+const selectedVoiceId = ref('');
 const providerLocked = ref(false);
 const lockMessage = 'Quản trị viên đang tạm khóa VieNeu-TTS. Vui lòng thử lại sau.';
 const styleId = ref('normal');
@@ -37,7 +37,7 @@ const HANDOFF_KEY = 'text2speech.editor-handoff';
 let draftTimer;
 let disposed=false;
 let generationConnection;
-const speechBusy=computed(()=>loading.value||previewLoading.value);
+const speechBusy=computed(()=>generating.value||previewLoading.value);
 const estimatedDurationSeconds = computed(() => {
   if (!text.value.trim()) return 0;
   const serverEst = speechTools.value?.estimatedSeconds;
@@ -57,7 +57,7 @@ const resultDownloadName = computed(() =>
 );
 function clearPreview(){if(previewUrl.value)URL.revokeObjectURL(previewUrl.value);previewUrl.value='';}
 watch(text, () => { if (fieldError.value) fieldError.value = ''; });
-watch(()=>JSON.stringify([text.value,teacherId.value,speechOptions.value,deliveries.value]),clearPreview);
+watch(()=>JSON.stringify([text.value,selectedVoiceId.value,speechOptions.value,deliveries.value]),clearPreview);
 watch(
   () => JSON.stringify([text.value, sourceName.value, speechOptions.value, deliveries.value]),
   () => {
@@ -83,14 +83,14 @@ watch(
   }
 );
 onBeforeUnmount(()=>{disposed=true;clearTimeout(draftTimer);generationConnection?.abort();clearPreview();});
-const loading = ref(false);
+const generating = ref(false);
 const resultAudioUrl = ref(null);
 const errorMessage = useFeedback('error');
 const generationProgress = ref(null);
 const generationError = ref('');
 const generationJobId = ref('');
 const cancelling = ref(false);
-const canCancelGeneration = computed(() => loading.value && generationJobId.value && ['synthesizing', 'merging'].includes(generationProgress.value?.stage));
+const canCancelGeneration = computed(() => generating.value && generationJobId.value && ['synthesizing', 'merging'].includes(generationProgress.value?.stage));
 const stageLabels = {
   preparing: 'Đang chuẩn bị cách đọc…',
   synthesizing: 'Đã xử lý {0}/{1} đoạn âm thanh.',
@@ -105,9 +105,9 @@ const generationPercent = computed(() => {
   return { merging: 90, saving: 96, complete: 100 }[progress?.stage] ?? 0;
 });
 
-const teachers = ref([]);
+const availableVoices = ref([]);
 const loadingVoices=ref(false),voicePicker=ref(null);
-const chosenTeacher=computed(()=>teachers.value.find(voice=>voice.choice_id===teacherId.value));
+const chosenVoice=computed(()=>availableVoices.value.find(voice=>voice.choice_id===selectedVoiceId.value));
 let voiceRequest=0;
 
 
@@ -188,12 +188,12 @@ const fetchVoices = async () => {
     if(disposed||version!==voiceRequest)return;
     providerLocked.value = Boolean(res.data.provider_locked);
     if (!providerLocked.value && errorMessage.value === lockMessage) errorMessage.value = '';
-    teachers.value = res.data.voices || [];
-    if (!chosenTeacher.value || chosenTeacher.value.usable === false) teacherId.value = teachers.value.find(voice=>voice.usable!==false)?.choice_id||'';
+    availableVoices.value = res.data.voices || [];
+    if (!chosenVoice.value || chosenVoice.value.usable === false) selectedVoiceId.value = availableVoices.value.find(voice=>voice.usable!==false)?.choice_id||'';
     if (providerLocked.value) errorMessage.value = lockMessage;
   } catch (error) {
     if(disposed||version!==voiceRequest)return;
-    teachers.value=[];teacherId.value='';
+    availableVoices.value=[];selectedVoiceId.value='';
     errorMessage.value = error.response?.data?.error || 'Không thể tải danh sách giọng đọc. Vui lòng thử lại.';
   }finally{if(version===voiceRequest)loadingVoices.value=false;}
 };
@@ -205,7 +205,7 @@ async function cancelGeneration() {
   try {
     await api.post(`/api/speech/lectures/${id}/cancel`, {}, { timeout: 15000 });
   } catch (error) {
-    if (!disposed && generationJobId.value === id && loading.value) {
+    if (!disposed && generationJobId.value === id && generating.value) {
       cancelling.value = false;
       errorMessage.value = error.response?.data?.error || 'Chưa hủy được yêu cầu. Hãy thử lại.';
     }
@@ -214,7 +214,7 @@ async function cancelGeneration() {
 
 const generateLecture = async () => {
   if(speechBusy.value || readingFile.value)return;
-  if(!chosenTeacher.value||chosenTeacher.value.usable===false||loadingVoices.value)return;
+  if(!chosenVoice.value||chosenVoice.value.usable===false||loadingVoices.value)return;
   if (!text.value.trim()) {
     fieldError.value = 'Vui lòng nhập nội dung cần đọc.';
     return;
@@ -225,7 +225,7 @@ const generateLecture = async () => {
   }
   fieldError.value = '';
 
-  loading.value = true;
+  generating.value = true;
   errorMessage.value = '';
   resultAudioUrl.value = null;
   generationProgress.value = { stage: 'preparing' };
@@ -256,7 +256,7 @@ const generateLecture = async () => {
     if (disposed) return;
     const response = await api.post('/api/generate-lecture', {
       text: text.value,
-      teacher_id: chosenTeacher.value.voice_id,voice_mode:chosenTeacher.value.voice_mode,
+      voice_id: chosenVoice.value.voice_id,voice_mode:chosenVoice.value.voice_mode,
       tts_provider:'vieneu',
       style_id: styleId.value,speech:speechOptions.value,delivery:deliveries.value[0],speech_plan_hash:planned.hash
     }, {
@@ -296,16 +296,16 @@ const generateLecture = async () => {
   } catch (error) {
     if (!disposed) generationError.value = error.response?.data?.error || 'Không thể kết nối đến máy chủ.';
   } finally {
-    loading.value = false;
+    generating.value = false;
     cancelling.value = false;
     generationConnection = undefined;
     if (!disposed) refreshTier().catch(()=>{});
   }
 };
 async function previewLecture(){
- if(speechBusy.value||readingFile.value||!text.value.trim()||!chosenTeacher.value||chosenTeacher.value.usable===false||loadingVoices.value)return;
+ if(speechBusy.value||readingFile.value||!text.value.trim()||!chosenVoice.value||chosenVoice.value.usable===false||loadingVoices.value)return;
  previewLoading.value=true;errorMessage.value='';clearPreview();
- try{const planned=await speechTools.value.ensurePlan();const {data}=await api.post('/api/speech/lecture-preview',{text:text.value,teacher_id:chosenTeacher.value.voice_id,voice_mode:chosenTeacher.value.voice_mode,tts_provider:'vieneu',style_id:styleId.value,
+ try{const planned=await speechTools.value.ensurePlan();const {data}=await api.post('/api/speech/lecture-preview',{text:text.value,voice_id:chosenVoice.value.voice_id,voice_mode:chosenVoice.value.voice_mode,tts_provider:'vieneu',style_id:styleId.value,
   speech:speechOptions.value,delivery:deliveries.value[0],speech_plan_hash:planned.hash},{responseType:'blob',timeout:20*60*1000});if(!disposed)previewUrl.value=URL.createObjectURL(data);}
  catch(failure){let message=failure.response?.data?.error;if(failure.response?.data instanceof Blob){try{message=JSON.parse(await failure.response.data.text()).error;}catch{}}
  errorMessage.value=message||'Không tạo được đoạn nghe thử. Hãy kiểm tra Engine rồi thử lại.';}
@@ -482,9 +482,9 @@ function handleFileDrop(event) {
       <section class="panel">
         <div class="panel-heading"><h2><UiIcon name="mic" />{{ $t("Thiết lập giọng đọc") }}</h2></div>
         <div class="settings-fields">
-          <div class="field"><label>{{ $t("Giọng đọc") }}</label><VoicePicker ref="voicePicker" v-model="teacherId" :voices="teachers" :loading="loadingVoices" :disabled="speechBusy || providerLocked" @refresh="fetchVoices" /></div>
+          <div class="field"><label>{{ $t("Giọng đọc") }}</label><VoicePicker ref="voicePicker" v-model="selectedVoiceId" :voices="availableVoices" :loading="loadingVoices" :disabled="speechBusy || providerLocked" @refresh="fetchVoices" /></div>
         </div>
-        <div class="settings-actions"><button type="button" class="btn full" :disabled="speechBusy || readingFile || loadingVoices || providerLocked || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false" @click="previewLecture"><UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button><button type="button" class="btn primary full" @click="generateLecture" :disabled="speechBusy || readingFile || loadingVoices || providerLocked || !text.trim() || text.length>limits.lectureChars || !chosenTeacher || chosenTeacher.usable===false"><LoadingRing v-if="loading" /><UiIcon v-else name="wave" />{{ loading ? $t("Đang tạo âm thanh…") : $t("Tạo âm thanh") }}</button><p class="settings-hint">{{ $t("Kết quả được lưu trong lịch sử của bạn · Nhấn Ctrl+Enter để tạo nhanh.") }}</p></div>
+        <div class="settings-actions"><button type="button" class="btn full" :disabled="speechBusy || readingFile || loadingVoices || providerLocked || !text.trim() || text.length>limits.lectureChars || !chosenVoice || chosenVoice.usable===false" @click="previewLecture"><UiIcon name="headphones" />{{ $t('Nghe thử tối đa 30 giây') }}</button><button type="button" class="btn primary full" @click="generateLecture" :disabled="speechBusy || readingFile || loadingVoices || providerLocked || !text.trim() || text.length>limits.lectureChars || !chosenVoice || chosenVoice.usable===false"><LoadingRing v-if="generating" /><UiIcon v-else name="wave" />{{ generating ? $t("Đang tạo âm thanh…") : $t("Tạo âm thanh") }}</button><p class="settings-hint">{{ $t("Kết quả được lưu trong lịch sử của bạn · Nhấn Ctrl+Enter để tạo nhanh.") }}</p></div>
         <section v-if="generationProgress" class="lecture-progress" aria-labelledby="lecture-progress-title">
           <div class="lecture-progress-heading">
             <h3 id="lecture-progress-title">{{ $t('Tiến trình tạo âm thanh') }}</h3>

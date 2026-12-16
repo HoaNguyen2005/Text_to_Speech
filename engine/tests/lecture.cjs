@@ -29,7 +29,7 @@ async function check() {
   const user = { _id: 'a'.repeat(24), role: 'user', account_class: 'free' };
   const text = 'Xin chào các bạn.\n\nHôm nay chúng ta cùng tìm hiểu về âm thanh.';
   const plan = speech.plan({ lecture: true, sections: [{ text, delivery: { markup: text } }] });
-  const body = { text, teacher_id: 'vieneu-truc-ly', voice_mode: 'standard', speech_plan_hash: plan.hash };
+  const body = { text, voice_id: 'vieneu-truc-ly', voice_mode: 'standard', speech_plan_hash: plan.hash };
   const preview = await lecture.render(user, body, true);
   assert.ok(preview.buffer.length && preview.duration_seconds <= 30);
   assert.equal(uploads.size, 0);

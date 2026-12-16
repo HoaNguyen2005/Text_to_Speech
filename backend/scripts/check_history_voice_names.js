@@ -4,12 +4,12 @@ const { getHistory } = require('../app/controllers/history.controller');
 
 const user = { _id: 'a'.repeat(24) };
 const items = [
-    { teacher_id: 'standard-female', speech_config: { voice_mode: 'standard' } },
-    { teacher_id: 'vieneu-truc-ly', voice_mode: 'standard' },
-    { teacher_id: 'shared', speech_config: { voice_mode: 'clone', voice_origin: 'system' } },
-    { teacher_id: 'mine', voice_mode: 'clone' },
-    { teacher_id: 'unavailable', voice_mode: 'clone' },
-    { teacher_id: 'deleted', speech_config: { voice_name: 'Tên đã lưu', voice_class: 'diamond' } },
+    { voice_id: 'standard-female', speech_config: { voice_mode: 'standard' } },
+    { voice_id: 'vieneu-truc-ly', voice_mode: 'standard' },
+    { voice_id: 'shared', speech_config: { voice_mode: 'clone', voice_origin: 'system' } },
+    { voice_id: 'mine', voice_mode: 'clone' },
+    { voice_id: 'unavailable', voice_mode: 'clone' },
+    { voice_id: 'deleted', speech_config: { voice_name: 'Tên đã lưu', voice_class: 'diamond' } },
 ];
 let lookupCount = 0;
 db.query = async (sql, params) => {

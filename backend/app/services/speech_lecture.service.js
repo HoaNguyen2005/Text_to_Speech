@@ -4,7 +4,7 @@ const path = require('path');
 const speech = require('./speech.service');
 const storage = require('./storage.service');
 const config = require('../config/book');
-const History = require('../models/generated_lecture.model');
+const GeneratedLecture = require('../models/generated_lecture.model');
 const providers = require('./tts_provider.service');
 const artifact = require('./engine_artifact.service');
 const tiers = require('./account_tier.service');
@@ -61,7 +61,7 @@ async function render(user,body,preview=false,onProgress) {
     const mode=body.voice_mode||'clone';
     user=await tiers.currentUser(user);
     tiers.assertLectureAllowed(user,body.text.length);
-    const voice=await require('./book_voice.service').resolve(mode,body.teacher_id,user,provider);
+    const voice=await require('./book_voice.service').resolve(mode,body.voice_id,user,provider);
     const jobId=crypto.randomBytes(12).toString('hex'),timings=[],parts=[];
     const published=[];
     if(running>=1)throw problem(429,'Một bài giảng đang được tạo. Hãy chờ hoàn tất rồi thử lại.');
@@ -136,7 +136,7 @@ async function render(user,body,preview=false,onProgress) {
         const subtitle=file.replace(/[.]mp3$/,'.srt');
         await fs.writeFile(subtitle,speech.subtitles(parts,timings),'utf8');
         const audioUrl=await publish(file,'audio/mpeg'),subtitleUrl=await publish(subtitle,'application/x-subrip; charset=utf-8');
-        const saved=await History.create({user_id:user._id,text:planned.sections[0].text,teacher_id:voice.voice_id,style_id:planned.speech.profile,
+        const saved=await GeneratedLecture.create({user_id:user._id,text:planned.sections[0].text,voice_id:voice.voice_id,style_id:planned.speech.profile,
             audio_url:audioUrl,subtitle_url:subtitleUrl,subtitle_timing:'estimated-within-measured-segments',duration_seconds:merged.duration_seconds,
             speech_config:{...planned.speech,...providers.settings(provider,voice.preset,voice.model_revision),
                 voice_name:voice.name,voice_class:voice.class,voice_origin:voice.origin,voice_mode:mode,deliveries:planned.sections.map(section=>section.delivery)}});

@@ -460,7 +460,7 @@ module.exports = async function editorial(job, context) {
     const warning = Math.abs(merged.duration_seconds - job.target_minutes * 60) > job.target_minutes * 60 * 0.15
         ? 'Thời lượng thực tế lệch mốc đã chọn. Hệ thống giữ nguyên nội dung đã duyệt, không thêm hoặc cắt ý để đủ phút.' : '';
     await History.updateOne({ book_job_id: job._id }, { $setOnInsert: { book_job_id: job._id, user_id: job.user_id, title: job.title,
-        text: summary, teacher_id: checkpoint.voice.voice_id, style_id: draft.style, audio_url: audioUrl,
+        text: summary, voice_id: checkpoint.voice.voice_id, style_id: draft.style, audio_url: audioUrl,
         target_minutes: job.target_minutes, duration_seconds: merged.duration_seconds, voice_mode: job.voice_mode, book_metadata: metadata, ai_assisted: true,
         speech_config: { ...(draft.speech || {}), provider:checkpoint.voice.provider, model_revision:checkpoint.voice.model_revision,
             voice_name:checkpoint.voice.name, voice_class:checkpoint.voice.class, voice_origin:checkpoint.voice.origin,

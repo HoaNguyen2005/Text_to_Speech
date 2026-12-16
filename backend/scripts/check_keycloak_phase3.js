@@ -90,7 +90,7 @@ async function check({ serve = false } = {}) {
         }
         const lectureId = new mongoose.Types.ObjectId(); historyIds.push(lectureId);
         await mongoose.connection.db.collection('generatedlectures').insertOne({ _id: lectureId, user_id: subject.mongoId,
-            text: 'Nội dung kiểm tra', teacher_id: `${prefix}-${subject.username}`, style_id: 'normal',
+            text: 'Nội dung kiểm tra', voice_id: `${prefix}-${subject.username}`, style_id: 'normal',
             audio_url: 'http://localhost/check-only.wav', createdAt: new Date() });
         result = await api('/api/voices', subjectTokens.access_token);
         assert.equal(result.status, 200);
@@ -98,7 +98,7 @@ async function check({ serve = false } = {}) {
         assert.ok(!result.data.some((voice) => voice._id === String(voiceIds[0])));
         assert.equal((await api(`/api/voices/${voiceIds[0]}`, subjectTokens.access_token, { method: 'PUT', body: { name: 'Không được sửa' } })).status, 403);
         assert.equal((await api('/api/generate-lecture', subjectTokens.access_token, { method: 'POST',
-            body: { text: 'Kiểm tra', teacher_id: `${prefix}-${actor.username}` } })).status, 403);
+            body: { text: 'Kiểm tra', voice_id: `${prefix}-${actor.username}` } })).status, 403);
         result = await api('/api/history', subjectTokens.access_token);
         assert.equal(result.status, 200);
         assert.equal(result.data[0]._id, String(lectureId));

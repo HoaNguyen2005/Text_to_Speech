@@ -25,8 +25,8 @@ exports.getAllVoices = async (req, res) => {
         if (!includeLocked) query.is_active = true;
         const voices = await Voice.find(query).sort({ createdAt: -1 });
         res.setHeader('Cache-Control', 'private, no-store');
-        const samples = voices.map(voice => access.present(voice, req.user));
-        res.json(includePresets ? [...standardChoices(), ...samples] : samples);
+        const presentedVoices = voices.map(voice => access.present(voice, req.user));
+        res.json(includePresets ? [...standardChoices(), ...presentedVoices] : presentedVoices);
     } catch (error) {
         res.status(500).json({ error: "Lỗi khi tải danh sách giọng mẫu" });
     }
@@ -41,10 +41,10 @@ exports.getDescriptionTranslations = async (req, res) => {
     const ids = keys.filter(isValidId);
     const query = { ...access.filter(req.user), _id: { $in: ids } };
     if (req.user.role !== 'admin') query.is_active = true;
-    const samples = ids.length ? await Voice.find(query).select('_id description is_global').lean() : [];
+    const voiceRows = ids.length ? await Voice.find(query).select('_id description is_global').lean() : [];
     const requested = new Set(keys);
     const descriptions = [
-        ...samples.map(voice => ({ key: voice._id, source: voice.description?.trim(), isGlobal: voice.is_global })),
+        ...voiceRows.map(voice => ({ key: voice._id, source: voice.description?.trim(), isGlobal: voice.is_global })),
         ...standardChoices().filter(voice => requested.has(voice.choice_id))
             .map(voice => ({ key: voice.choice_id, source: voice.description?.trim(), isGlobal: true })),
     ].filter(item => item.source && item.source.length <= 500);
