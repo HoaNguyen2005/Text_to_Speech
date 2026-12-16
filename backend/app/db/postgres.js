@@ -25,6 +25,7 @@ const MIGRATIONS = [
     { version: '015-voice-nation', file: 'migrations/20261122161000_voice_nation.sql' },
     { version: '016-retire-old-tts', file: 'migrations/20261214000000_retire_old_tts.sql', dataOnly: true },
     { version: '017-rename-lecture-voice-id', file: 'migrations/20261216153000_rename_lecture_voice_id.sql' },
+    { version: '018-restrict-grants-lecture-checks', file: 'migrations/20261216161000_restrict_public_grants_lecture_checks.sql' },
 ];
 // A catalog cleanup does not change the schema required by running workers.
 const SCHEMA_VERSION = MIGRATIONS.findLast(migration => !migration.dataOnly).version;
