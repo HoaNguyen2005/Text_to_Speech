@@ -15,7 +15,7 @@
     "db:import:preview": "node scripts/import_mongodb_postgres.js",
     "db:import": "node scripts/import_mongodb_postgres.js --execute",
     "backup:postgres": "node scripts/backup_app_postgres.js",
-    "test": "node scripts/check_tts_providers.js && node scripts/check_voice_lock.js && node scripts/check_history_voice_names.js && node scripts/check_account_tiers.js && node scripts/check_migration_digest.js && node scripts/check_profile.js && node scripts/check_profile_sync.js",
+    "test": "node scripts/check_tts_providers.js && node scripts/check_voice_lock.js && node scripts/check_preset_demos.js && node scripts/check_history_voice_names.js && node scripts/check_account_tiers.js && node scripts/check_migration_digest.js && node scripts/check_profile.js && node scripts/check_profile_sync.js",
     "test:auth": "node scripts/check_keycloak_phase3.js",
     "test:tiers": "node scripts/check_account_tiers.js",
     "test:tiers:postgres": "node scripts/check_account_tiers_postgres.js",

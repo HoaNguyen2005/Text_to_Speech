@@ -4,6 +4,11 @@ const artifact=require('./engine_artifact.service');
 const {WorkerLease}=require('../models/book_cache.model');
 const problem=(status,message)=>Object.assign(new Error(message),{status});
 const directory=path.resolve(__dirname,'../../public/audio/generated');
+// Committed demo clips for the preset voices, so previews work without an online Engine
+// and survive host restarts. File names carry the demo hash, so a model change makes
+// them stale automatically. Regenerate with scripts/build_preset_demos.js.
+const presetDirectory=path.resolve(__dirname,'../../public/audio/presets');
+const demoText='Xin chào! Đây là giọng đọc bạn đang nghe thử. Chúc bạn một ngày tốt lành.';
 async function engine(endpoint,payload) {
     const { response } = await artifact.fetchWithFailover(
         `/book/${endpoint}`,
@@ -22,13 +27,18 @@ async function engine(endpoint,payload) {
 function checked(id,file) {
     return artifact.localPath(id, file, 'Không tạo được giọng nghe mẫu. Hãy thử lại.');
 }
-async function sample(provider,id) {
-    await providers.ensureActive(provider);
+function demo(provider,id) {
     const voice=config.standardVoices.find(v=>v.voice_id===id&&v.provider===provider);
     if(!voice)throw problem(404,'Không tìm thấy giọng đọc.');
-    const text='Xin chào! Đây là giọng đọc bạn đang nghe thử. Chúc bạn một ngày tốt lành.';
     const options=providers.settings(provider,voice.preset,voice.model_revision);
-    const hash=crypto.createHash('sha256').update(JSON.stringify(['voice-demo-1',text,voice,options])).digest('hex');
+    const hash=crypto.createHash('sha256').update(JSON.stringify(['voice-demo-1',demoText,voice,options])).digest('hex');
+    return {voice,options,hash,stored:path.join(presetDirectory,`${voice.voice_id}-${hash.slice(0,16)}.mp3`)};
+}
+async function sample(provider,id) {
+    await providers.ensureActive(provider);
+    const {voice,options,hash,stored}=demo(provider,id);
+    try {await fs.access(stored);return stored;}catch{}
+    const text=demoText;
     const output=path.join(directory,`voice-demo-${hash}.mp3`);
     try {await fs.access(output);return output;}catch{}
     const owner=crypto.randomUUID(),jobId=crypto.randomBytes(12).toString('hex');
@@ -53,4 +63,4 @@ async function sample(provider,id) {
         await WorkerLease.updateOne({_id:'voice-preset-demo',owner},{$set:{until:new Date(0)}});
     }
 }
-module.exports={sample};
+module.exports={sample,demo,presetDirectory};
