@@ -275,6 +275,25 @@ function Stop-NativeService {
     }
 }
 
+# Kiem tra dia chi tunnel tu Internet. Tunnel con song neu Cloudflare chuyen duoc
+# yeu cau toi Engine (ke ca khi Engine tra 503 vi chua san sang). Ten mien khong
+# con (DNS loi) hoac Cloudflare tra 502/504/530 nghia la tunnel da chet.
+function Test-PublicTunnel {
+    param([string]$Url, [int]$Attempts = 3)
+    for ($i = 1; $i -le $Attempts; $i++) {
+        try {
+            Invoke-WebRequest -Uri "$Url/health/ready" -UseBasicParsing -TimeoutSec 10 | Out-Null
+            return $true
+        } catch {
+            $code = $null
+            if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode }
+            if ($code -and $code -notin @(502, 504, 530)) { return $true }
+        }
+        if ($i -lt $Attempts) { Start-Sleep -Seconds 3 }
+    }
+    return $false
+}
+
 function Get-NativeTunnelUrl {
     for ($i = 0; $i -lt 20; $i++) {
         foreach ($f in @((Join-Path $runtimeDir 'tunnel.err.log'), (Join-Path $runtimeDir 'tunnel.log'))) {
@@ -486,6 +505,17 @@ function Invoke-NativeGpuNode {
         }
         { $_ -in @('tunnel', 'register') } {
             $tunnelPid = Get-ListenerPid -Port 2000
+            if ($tunnelPid) {
+                # cloudflared van chay chua chac dia chi cu con dung (quick tunnel co the
+                # bi Cloudflare thu hoi), nen thu goi tu Internet truoc khi dung lai.
+                $existingUrl = Get-NativeTunnelUrl
+                if (-not $existingUrl -or -not (Test-PublicTunnel -Url $existingUrl)) {
+                    Write-Warning "[GPU NODE] Tunnel cu ($existingUrl) khong con truy cap duoc tu Internet. Dang mo tunnel moi..."
+                    Stop-NativeService -Name 'tunnel'
+                    Start-Sleep -Seconds 2
+                    $tunnelPid = $null
+                }
+            }
             if (-not $tunnelPid) {
                 Stop-NativeService -Name 'tunnel'
                 Write-Host "[GPU NODE] Dang mo Cloudflare Tunnel cho http://127.0.0.1:8000 ..." -ForegroundColor Cyan
@@ -527,6 +557,7 @@ function Invoke-NativeGpuNode {
                 } catch { $vHealth = 'starting/loading-model' }
             }
             $tUrl = if ($tPid) { Get-NativeTunnelUrl } else { $null }
+            $tAlive = if ($tUrl) { Test-PublicTunnel -Url $tUrl -Attempts 1 } else { $false }
             $wStatus = if ($wPid) { 'running (local-ssd + gpu)' } elseif (Get-ConfiguredDatabaseUrl) { 'stopped' } else { 'missing DATABASE_URL' }
             $mPid = Get-MainWorkerPid
             $mStatus = if ($mPid) { 'running (queue main)' } elseif (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'main-worker.env')) { 'stopped' } else { 'missing deploy\main-worker.env' }
@@ -534,7 +565,7 @@ function Invoke-NativeGpuNode {
             [PSCustomObject]@{ Service = 'vieneu'; Mode = 'native-cuda'; Port = 8001; PID = $vPid; Status = $vHealth }
             [PSCustomObject]@{ Service = 'worker'; Mode = 'native-node'; Port = '-';  PID = $wPid; Status = $wStatus }
             [PSCustomObject]@{ Service = 'worker-main'; Mode = 'native-node'; Port = '-';  PID = $mPid; Status = $mStatus }
-            [PSCustomObject]@{ Service = 'tunnel'; Mode = 'cloudflared'; Port = 2000; PID = $tPid; Status = $(if ($tUrl) { "online ($tUrl)" } elseif ($tPid) { 'running' } else { 'stopped' }) }
+            [PSCustomObject]@{ Service = 'tunnel'; Mode = 'cloudflared'; Port = 2000; PID = $tPid; Status = $(if ($tUrl -and $tAlive) { "online ($tUrl)" } elseif ($tUrl) { "DEAD ($tUrl) - chay: -Action tunnel" } elseif ($tPid) { 'running' } else { 'stopped' }) }
             exit 0
         }
         'logs' {
