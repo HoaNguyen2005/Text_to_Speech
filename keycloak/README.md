@@ -34,7 +34,7 @@ docker build -t text2speech-keycloak:26.8.0 ./keycloak
 
 ## Khởi chạy và cấu hình local
 
-Cần Docker Desktop ở chế độ Linux containers và Node.js 22 trở lên. Từ repo root:
+Cần Docker Desktop ở chế độ Linux containers và Node.js 24.12 trở lên (hoặc nhánh 22 từ 22.18). Từ repo root:
 
 ```powershell
 # Cài thư viện backend (nếu chưa cài)
