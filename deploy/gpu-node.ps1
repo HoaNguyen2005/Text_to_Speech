@@ -169,6 +169,25 @@ function Get-WorkerPid {
     return $null
 }
 
+function Test-NativeServiceAlive {
+    param([string]$Name)
+    $pidFile = Join-Path $runtimeDir "$Name.pid"
+    if (-not (Test-Path -LiteralPath $pidFile)) { return $false }
+    $savedPid = (Get-Content -LiteralPath $pidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+    if ($savedPid -notmatch '^\d+$') { return $false }
+    return [bool](Get-Process -Id ([int]$savedPid) -ErrorAction SilentlyContinue)
+}
+
+function Show-ServiceLogTail {
+    param([string]$Name, [int]$Lines = 25)
+    $errLog = Join-Path $runtimeDir "$Name.err.log"
+    if (Test-Path -LiteralPath $errLog) {
+        Write-Host "----- $Name.err.log ($Lines dong cuoi) -----" -ForegroundColor Yellow
+        Get-Content -LiteralPath $errLog -Tail $Lines -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+        Write-Host "----- het $Name.err.log -----" -ForegroundColor Yellow
+    }
+}
+
 function Start-DetachedService {
     param(
         [string]$Name,
@@ -277,6 +296,15 @@ function Invoke-NativeGpuNode {
             if (-not (Test-Path -LiteralPath $vieneuPy)) { python -m venv (Join-Path $vieneuDir '.venv') }
             & $vieneuPy -m pip install -r (Join-Path $vieneuDir 'requirements.txt') 'vieneu[cuda]==3.8.3'
             if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc VieNeu CUDA.' }
+            # PyPI chi co torch ban CPU cho Windows; ban CUDA phai lay tu chi muc rieng cua PyTorch.
+            $torchVersion = (& $vieneuPy -c "import torch; print(torch.__version__)" | Select-Object -Last 1)
+            if ($torchVersion -notmatch '\+cu\d+') {
+                Write-Host "[GPU NODE] torch trong .venv VieNeu la '$torchVersion' (khong co CUDA). Dang cai torch 2.8.0 ban CUDA 12.8..." -ForegroundColor Yellow
+                & $vieneuPy -m pip install --force-reinstall --no-deps 'torch==2.8.0' 'torchaudio==2.8.0' --index-url 'https://download.pytorch.org/whl/cu128'
+                if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc torch CUDA (cu128) cho VieNeu.' }
+            }
+            & $vieneuPy -c "import sys, torch; ok = torch.cuda.is_available(); print('[GPU NODE] torch', torch.__version__, 'CUDA:', ok, torch.cuda.get_device_name(0) if ok else ''); sys.exit(0 if ok else 1)"
+            if ($LASTEXITCODE -ne 0) { throw 'torch trong .venv VieNeu khong dung duoc CUDA. Kiem tra driver NVIDIA (can ban ho tro CUDA 12.8, tu 570 tro len).' }
             if (-not (Test-Path -LiteralPath $cloudflaredExe)) {
                 Invoke-WebRequest -Uri 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile $cloudflaredExe -UseBasicParsing
             }
@@ -287,6 +315,10 @@ function Invoke-NativeGpuNode {
             if ($Action -eq 'all') {
                 & $PSCommandPath -Action build -BackendUrl $BackendUrl
                 if ($LASTEXITCODE -ne 0) { throw 'Chuan bi tram GPU Windows that bai.' }
+            }
+            $missingTools = @('ffmpeg', 'ffprobe') | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }
+            if ($missingTools) {
+                throw "Khong tim thay $($missingTools -join ', ') trong PATH. Engine can FFmpeg moi bao san sang. Cai bang lenh: winget install Gyan.FFmpeg, roi mo lai PowerShell va chay lai."
             }
             $commonEnv = @{
                 PYTHONUTF8               = '1'
@@ -321,6 +353,8 @@ function Invoke-NativeGpuNode {
                 Start-DetachedService -Name 'engine' -WorkingDir $engineDir -EnvVars $commonEnv `
                     -CommandLine "`"$enginePy`" -X utf8 -u main.py"
 
+                $waitStart = Get-Date
+                $lastReport = $waitStart
                 for ($i = 0; $i -lt 450; $i++) {
                     Start-Sleep -Seconds 2
                     try {
@@ -331,9 +365,27 @@ function Invoke-NativeGpuNode {
                             break
                         }
                     } catch {}
+                    # Bao loi ngay neu mot dich vu da thoat, thay vi cho im lang het 15 phut.
+                    $vieneuUp = [bool](Get-ListenerPid -Port 8001)
+                    if (-not $vieneuUp -and -not (Test-NativeServiceAlive -Name 'vieneu')) {
+                        Show-ServiceLogTail -Name 'vieneu'
+                        throw "VieNeu (cong 8001) da dung khi dang khoi dong. Xem log o tren hoac: .\deploy\gpu-node.ps1 -Action logs -Service vieneu"
+                    }
+                    if (-not (Get-ListenerPid -Port 8000) -and -not (Test-NativeServiceAlive -Name 'engine')) {
+                        Show-ServiceLogTail -Name 'engine'
+                        throw "Engine (cong 8000) da dung khi dang khoi dong. Xem log o tren hoac: .\deploy\gpu-node.ps1 -Action logs -Service engine"
+                    }
+                    if (((Get-Date) - $lastReport).TotalSeconds -ge 30) {
+                        $lastReport = Get-Date
+                        $elapsed = [int]((Get-Date) - $waitStart).TotalSeconds
+                        $state = if ($vieneuUp) { 'VieNeu da mo cong 8001, dang cho Engine bao san sang' } else { 'VieNeu dang tai/nap model (lan dau co the mat vai phut)' }
+                        Write-Host "[GPU NODE] Dang cho... ${elapsed}s - $state" -ForegroundColor DarkGray
+                    }
                 }
                 if (-not $engineHealthy) {
-                    throw "Engine GPU chua san sang tren cong 8000. Xem log bang: .\deploy\gpu-node.ps1 -Action logs -Service engine"
+                    Show-ServiceLogTail -Name 'vieneu'
+                    Show-ServiceLogTail -Name 'engine'
+                    throw "Engine GPU chua san sang tren cong 8000 sau 15 phut. Xem log o tren hoac: .\deploy\gpu-node.ps1 -Action logs -Service engine"
                 }
             } else {
                 $eh = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/health/ready' -TimeoutSec 5
