@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('prepare', 'up', 'build', 'register', 'status', 'logs', 'stop')]
     [string]$Action = 'up',
     [ValidateSet('frontend', 'backend', 'worker', 'engine', 'vieneu', 'postgres', 'keycloak', 'mailpit', 'tunnel', 'engine-tunnel')]
