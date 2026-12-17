@@ -297,10 +297,11 @@ function Invoke-NativeGpuNode {
             & $vieneuPy -m pip install -r (Join-Path $vieneuDir 'requirements.txt') 'vieneu[cuda]==3.8.3'
             if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc VieNeu CUDA.' }
             # PyPI chi co torch ban CPU cho Windows; ban CUDA phai lay tu chi muc rieng cua PyTorch.
+            # --no-cache-dir: wheel ~3.5 GB lam pip 23 bi MemoryError khi ghi/doc cache.
             $torchVersion = (& $vieneuPy -c "import torch; print(torch.__version__)" | Select-Object -Last 1)
             if ($torchVersion -notmatch '\+cu\d+') {
                 Write-Host "[GPU NODE] torch trong .venv VieNeu la '$torchVersion' (khong co CUDA). Dang cai torch 2.8.0 ban CUDA 12.8..." -ForegroundColor Yellow
-                & $vieneuPy -m pip install --force-reinstall --no-deps 'torch==2.8.0' 'torchaudio==2.8.0' --index-url 'https://download.pytorch.org/whl/cu128'
+                & $vieneuPy -m pip install --no-cache-dir --force-reinstall --no-deps 'torch==2.8.0' 'torchaudio==2.8.0' --index-url 'https://download.pytorch.org/whl/cu128'
                 if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc torch CUDA (cu128) cho VieNeu.' }
             }
             & $vieneuPy -c "import sys, torch; ok = torch.cuda.is_available(); print('[GPU NODE] torch', torch.__version__, 'CUDA:', ok, torch.cuda.get_device_name(0) if ok else ''); sys.exit(0 if ok else 1)"
