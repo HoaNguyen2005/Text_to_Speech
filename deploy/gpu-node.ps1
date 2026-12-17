@@ -83,9 +83,43 @@ function Ensure-EnvFile {
     return $currentSecret
 }
 
+# Ten mien trycloudflare moi can vai giay moi co ban ghi DNS. Neu Render tra DNS
+# qua som, ket qua "khong ton tai" bi luu dem ~60 giay (TTL am cua trycloudflare.com)
+# va moi lan dang ky trong khoang do deu that bai. Vi vay hoi thang may chu DNS goc
+# cua Cloudflare (khong qua bo dem) cho toi khi ten mien da co roi moi dang ky.
+function Wait-TunnelDns {
+    param([string]$TunnelUrl, [int]$TimeoutSeconds = 90)
+    $hostName = ([Uri]$TunnelUrl).Host
+    $zone = ($hostName.Split('.') | Select-Object -Last 2) -join '.'
+    $servers = @()
+    try {
+        $servers = @(Resolve-DnsName -Name $zone -Type NS -Server '1.1.1.1' -ErrorAction Stop |
+            Where-Object { $_.NameHost } | ForEach-Object { $_.NameHost })
+    } catch {}
+    if (-not $servers) { $servers = @('1.1.1.1') }
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        foreach ($server in $servers) {
+            try {
+                $answer = Resolve-DnsName -Name $hostName -Type A -Server $server -DnsOnly -ErrorAction Stop |
+                    Where-Object { $_.IPAddress }
+                if ($answer) {
+                    Write-Host "[AUTO-REGISTER] DNS cua tunnel da san sang ($hostName)." -ForegroundColor DarkGray
+                    Start-Sleep -Seconds 3
+                    return $true
+                }
+            } catch {}
+        }
+        Start-Sleep -Seconds 3
+    }
+    Write-Host "[AUTO-REGISTER] Chua thay DNS cua $hostName sau $TimeoutSeconds giay, van thu dang ky." -ForegroundColor DarkGray
+    return $false
+}
+
 function Register-EngineNode {
     param([string]$TunnelUrl, [string]$EngineSecret)
     $targets = @($BackendUrl.TrimEnd('/'), 'http://127.0.0.1:3000') | Select-Object -Unique
+    Wait-TunnelDns -TunnelUrl $TunnelUrl | Out-Null
     $body = @{
         role       = 'gpu'
         engine_url = $TunnelUrl
@@ -94,9 +128,8 @@ function Register-EngineNode {
 
     foreach ($target in $targets) {
         $isLocal = $target -match '127\.0\.0\.1'
-        # Dia chi trycloudflare moi tao can vai giay moi truy cap duoc tu Internet,
-        # nen thu lai truoc khi canh bao.
-        $maxAttempts = if ($isLocal) { 1 } else { 6 }
+        # Thu lai trong khoang 2 phut, lau hon TTL am 60 giay cua DNS phia Render.
+        $maxAttempts = if ($isLocal) { 1 } else { 12 }
         $lastError = $null
         for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
             try {
@@ -110,8 +143,8 @@ function Register-EngineNode {
             } catch {
                 $lastError = $_.Exception.Message
                 if ($attempt -lt $maxAttempts) {
-                    Write-Host "[AUTO-REGISTER] $target chua thay tunnel (lan $attempt/$maxAttempts), thu lai sau 5 giay..." -ForegroundColor DarkGray
-                    Start-Sleep -Seconds 5
+                    Write-Host "[AUTO-REGISTER] $target chua thay tunnel (lan $attempt/$maxAttempts), thu lai sau 10 giay..." -ForegroundColor DarkGray
+                    Start-Sleep -Seconds 10
                 }
             }
         }
