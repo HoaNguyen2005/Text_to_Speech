@@ -1,7 +1,7 @@
 ﻿param(
     [ValidateSet('all', 'prepare', 'build', 'up', 'tunnel', 'register', 'status', 'logs', 'stop')]
     [string]$Action = 'status',
-    [ValidateSet('engine', 'vieneu', 'tunnel', 'worker')]
+    [ValidateSet('engine', 'vieneu', 'tunnel', 'worker', 'worker-main')]
     [string]$Service,
     [string]$Secret = '',
     [string]$BackendUrl = 'https://text2speech-main-backend.onrender.com'
@@ -93,16 +93,30 @@ function Register-EngineNode {
     } | ConvertTo-Json -Compress
 
     foreach ($target in $targets) {
-        try {
-            $resp = Invoke-RestMethod -Uri "$target/api/speech/engine-register" -Method Post `
-                -Headers @{ 'X-Book-Engine-Secret' = $EngineSecret; 'Content-Type' = 'application/json' } `
-                -Body $body -TimeoutSec 25
-            if ($resp.online -ne $true) { throw 'Backend chưa kết nối được với tunnel Engine.' }
-            Write-Host "[AUTO-REGISTER] Da dang ky node GPU voi $target -> $($resp.engine_url) (device=$($resp.device))" -ForegroundColor Green
-        } catch {
-            if ($target -notmatch '127\.0\.0\.1') {
-                Write-Warning "[AUTO-REGISTER] Chua dang ky duoc voi $target : $($_.Exception.Message)"
+        $isLocal = $target -match '127\.0\.0\.1'
+        # Dia chi trycloudflare moi tao can vai giay moi truy cap duoc tu Internet,
+        # nen thu lai truoc khi canh bao.
+        $maxAttempts = if ($isLocal) { 1 } else { 6 }
+        $lastError = $null
+        for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            try {
+                $resp = Invoke-RestMethod -Uri "$target/api/speech/engine-register" -Method Post `
+                    -Headers @{ 'X-Book-Engine-Secret' = $EngineSecret; 'Content-Type' = 'application/json' } `
+                    -Body $body -TimeoutSec 25
+                if ($resp.online -ne $true) { throw 'Backend chưa kết nối được với tunnel Engine.' }
+                Write-Host "[AUTO-REGISTER] Da dang ky node GPU voi $target -> $($resp.engine_url) (device=$($resp.device))" -ForegroundColor Green
+                $lastError = $null
+                break
+            } catch {
+                $lastError = $_.Exception.Message
+                if ($attempt -lt $maxAttempts) {
+                    Write-Host "[AUTO-REGISTER] $target chua thay tunnel (lan $attempt/$maxAttempts), thu lai sau 5 giay..." -ForegroundColor DarkGray
+                    Start-Sleep -Seconds 5
+                }
             }
+        }
+        if ($lastError -and -not $isLocal) {
+            Write-Warning "[AUTO-REGISTER] Chua dang ky duoc voi $target : $lastError (Engine van tu dang ky lai moi 2 phut.)"
         }
     }
 }
@@ -162,6 +176,20 @@ function Get-WorkerPid {
         $procs = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue
         foreach ($pr in $procs) {
             if ($pr.CommandLine -match 'book\.worker\.js') {
+                return [int]$pr.ProcessId
+            }
+        }
+    } catch {}
+    return $null
+}
+
+# Worker cho hang doi main (BOOK_QUEUE=main) cua text2speech-main; chay bang
+# workers/main-queue.js nen khong bi Get-WorkerPid (book.worker.js) nham lan.
+function Get-MainWorkerPid {
+    try {
+        $procs = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue
+        foreach ($pr in $procs) {
+            if ($pr.CommandLine -match 'main-queue\.js') {
                 return [int]$pr.ProcessId
             }
         }
@@ -241,6 +269,9 @@ function Stop-NativeService {
     } elseif ($Name -eq 'worker') {
         $wp = Get-WorkerPid
         if ($wp) { Stop-Process -Id $wp -Force -ErrorAction SilentlyContinue }
+    } elseif ($Name -eq 'worker-main') {
+        $mp = Get-MainWorkerPid
+        if ($mp) { Stop-Process -Id $mp -Force -ErrorAction SilentlyContinue }
     }
 }
 
@@ -420,6 +451,36 @@ function Invoke-NativeGpuNode {
                 Write-Warning "[GPU WORKER] Chua tim thay DATABASE_URL (Supabase PostgreSQL) trong .env.local / deploy/engine.gpu.env de chay Worker tren PC."
             }
 
+            # Worker hang doi main: web text2speech-main chi thay worker nay (main_worker_leases).
+            $mainWorkerEnvFile = Join-Path $PSScriptRoot 'main-worker.env'
+            if (Test-Path -LiteralPath $mainWorkerEnvFile) {
+                if (-not (Get-MainWorkerPid)) {
+                    Write-Host "[GPU NODE] Dang khoi chay Book Worker hang doi main (workers/main-queue.js)..." -ForegroundColor Cyan
+                    $nodeExe = (Get-Command node).Source
+                    # Bien dat o day duoc uu tien hon gia tri trong main-worker.env.
+                    $mainWorkerEnv = @{
+                        BOOK_QUEUE          = 'main'
+                        BOOK_ENGINE_SECRET  = $resolvedSecret
+                        ENGINE_URL          = 'http://127.0.0.1:8000'
+                        BOOK_ENGINE_URL     = 'http://127.0.0.1:8000'
+                        BOOK_ARTIFACT_ROOT  = $bookAudioDir
+                        BOOK_WORKER_ID_FILE = (Join-Path $runtimeDir 'worker-main.id')
+                    }
+                    Start-DetachedService -Name 'worker-main' -WorkingDir $backendDir -EnvVars $mainWorkerEnv `
+                        -CommandLine "`"$nodeExe`" --env-file=`"$mainWorkerEnvFile`" workers/main-queue.js"
+                    Start-Sleep -Seconds 3
+                }
+                $mp = Get-MainWorkerPid
+                if ($mp) {
+                    Write-Host "[GPU WORKER] Book Worker main dang chay (PID=$mp, Engine GPU 127.0.0.1:8000)." -ForegroundColor Green
+                } else {
+                    Show-ServiceLogTail -Name 'worker-main' -Lines 15
+                    Write-Warning "[GPU WORKER] Book Worker main chua khoi dong duoc. Xem log: .\deploy\gpu-node.ps1 -Action logs -Service worker-main"
+                }
+            } else {
+                Write-Warning "[GPU WORKER] Khong co deploy\main-worker.env nen chua chay worker cho web main (text2speech-main). Chep file nay tu may da cau hinh roi chay lai."
+            }
+
             & $PSCommandPath -Action tunnel -BackendUrl $BackendUrl
             exit 0
         }
@@ -467,14 +528,17 @@ function Invoke-NativeGpuNode {
             }
             $tUrl = if ($tPid) { Get-NativeTunnelUrl } else { $null }
             $wStatus = if ($wPid) { 'running (local-ssd + gpu)' } elseif (Get-ConfiguredDatabaseUrl) { 'stopped' } else { 'missing DATABASE_URL' }
+            $mPid = Get-MainWorkerPid
+            $mStatus = if ($mPid) { 'running (queue main)' } elseif (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'main-worker.env')) { 'stopped' } else { 'missing deploy\main-worker.env' }
             [PSCustomObject]@{ Service = 'engine'; Mode = 'native-cuda'; Port = 8000; PID = $ePid; Status = $eHealth }
             [PSCustomObject]@{ Service = 'vieneu'; Mode = 'native-cuda'; Port = 8001; PID = $vPid; Status = $vHealth }
             [PSCustomObject]@{ Service = 'worker'; Mode = 'native-node'; Port = '-';  PID = $wPid; Status = $wStatus }
+            [PSCustomObject]@{ Service = 'worker-main'; Mode = 'native-node'; Port = '-';  PID = $mPid; Status = $mStatus }
             [PSCustomObject]@{ Service = 'tunnel'; Mode = 'cloudflared'; Port = 2000; PID = $tPid; Status = $(if ($tUrl) { "online ($tUrl)" } elseif ($tPid) { 'running' } else { 'stopped' }) }
             exit 0
         }
         'logs' {
-            $targets = if ($Service) { @($Service) } else { @('engine', 'vieneu', 'worker', 'tunnel') }
+            $targets = if ($Service) { @($Service) } else { @('engine', 'vieneu', 'worker', 'worker-main', 'tunnel') }
             foreach ($svc in $targets) {
                 Write-Host "=== LOGS: $svc ===" -ForegroundColor Cyan
                 foreach ($suffix in @('log', 'err.log')) {
@@ -487,10 +551,10 @@ function Invoke-NativeGpuNode {
             exit 0
         }
         'stop' {
-            if ($resolvedSecret -and $Service -notin @('vieneu')) {
+            if ($resolvedSecret -and $Service -notin @('vieneu', 'worker', 'worker-main')) {
                 Unregister-EngineNode -EngineSecret $resolvedSecret
             }
-            $targets = if ($Service) { @($Service) } else { @('worker', 'tunnel', 'engine', 'vieneu') }
+            $targets = if ($Service) { @($Service) } else { @('worker', 'worker-main', 'tunnel', 'engine', 'vieneu') }
             foreach ($svc in $targets) {
                 Stop-NativeService -Name $svc
                 Write-Host "[GPU NODE] Da dung dich vu: $svc" -ForegroundColor Yellow
